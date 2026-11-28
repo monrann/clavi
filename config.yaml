@@ -1,0 +1,98 @@
+# =====================================================================
+#  Clavi – konfigurace celé pipeline
+#  Tento soubor může upravovat výzkumný tým (v dashboardu: role "Výzkumný tým").
+#  Po změně spusťte znovu:  python3 src/run_all.py
+# =====================================================================
+
+paths:
+  raw: data/raw                 # XML soubory pacientů
+  labels: data/labels.csv       # expertní štítky (oddělovač ;)
+  work: data/work               # mezivýsledky (časová osa, fakty, strom) pro každý případ
+  models: models                # natrénované modely
+  results: data/results         # finální výsledky pro dashboard
+  corrections: data/corrections.jsonl   # opravy lékařů (audit log)
+
+split:
+  test_size: 0.3                # podíl testovacích případů
+  seed: 42                      # pevné rozdělení – stejné při každém spuštění
+
+# --- Vrstva 1: pravidla + rozhodovací strom Clavien–Dindo (hlavní, vysvětlitelné rozhodnutí)
+tree:
+  flag_single_evidence: true    # rozhodující uzel podložený jen 1 citací -> do triage
+
+# --- Vrstva 1b (volitelně): lokální LLM jako druhý zdroj faktů
+llm:
+  enabled: false
+  url: http://localhost:11434/v1
+  model: qwen3.5:9b
+
+# --- Vrstva 2: klasifikátor vět (weak supervision ze štítků regexů)
+sentence_classifier:
+  enabled: true
+  min_prob: 0.6                 # od jaké pravděpodobnosti navrhnout "možný fakt, který pravidla minula"
+  char_ngrams: [3, 5]
+  C: 4.0
+
+# --- Příznaky pro modely nad fakty
+features:
+  tier_summary: true            # souhrnné příznaky po úrovních CD (počet faktů I, II, výkon, CA, JIP...)
+
+# --- Vrstva 3: modely nad fakty ("druhý názor" na stupeň)
+case_models:
+  class_weight: balanced_sqrt   # null | balanced | balanced_sqrt (kompromis pro vzácné třídy)
+  decision_tree:
+    max_depth: 4
+  ordinal_logistic:
+    C: 1.0
+  random_forest:
+    n_estimators: 300
+    max_depth: null
+    min_samples_leaf: 1
+  lightgbm:
+    n_estimators: 100
+    learning_rate: 0.05
+    num_leaves: 15
+    min_child_samples: 2
+
+# --- Vrstva 4: textový model nad časovou osou (nezávislý na faktech)
+text_model:
+  enabled: true
+  class_weight: balanced        # vlastní váhy – bez nich model odpovídá vždy "0"
+  C: 2.0
+  max_features: 30000
+
+# --- Vrstva 5: podobné případy (kNN)
+knn:
+  k: 5
+  embedding: tfidf_lsa          # tfidf_lsa | název/cesta modelu sentence-transformers (např. BAAI/bge-m3)
+  lsa_dim: 100
+
+# --- Vrstva 6: conformal prediction (množina možných stupňů s garancí pokrytí)
+conformal:
+  enabled: true
+  alpha: 0.1                    # 0.1 = pravý stupeň je v množině v ~90 % případů
+  base_model: ordinal_logistic  # ordinal_logistic | random_forest | lightgbm | text_model
+
+# --- Vrstva 7: shoda / triage
+agreement:
+  voters: [ordinal_logistic, random_forest, text_model]   # ostatní modely jen informativně v dashboardu
+  tolerance_steps: 0            # 0 = názor musí přesně souhlasit se stromem; 1 = povolen rozdíl 1 stupně
+  min_agree_fraction: 0.66      # kolik voličů musí souhlasit (2 ze 3), jinak review
+  max_conformal_set_size: 1     # množina větší než 1 stupeň -> review
+  review_on_tree_flags: true    # příznaky stromu (např. JIP bez orgánové podpory) -> review
+  review_on_candidates: true    # klasifikátor vět našel možný fakt navíc -> review
+  abstain_on_review: true       # u review systém stupeň nepřiřadí, jen navrhne (rozhodne lékař)
+
+# --- Model B: Clavi (složka clavi/) – celý algoritmus Clavi: 3 vrstvy hledání důkazů + model jazyka léčby
+#  1) pravidla + slovník synonym lékařů + znalosti z oprav lékařů   (vždy zapnuto)
+#  2) významová vrstva: české/vícejazyčné větné embeddingy         (potřebuje: pip install torch transformers)
+#  3) lokální LLM přes Ollama                                       (potřebuje: Ollama + ollama pull <model>)
+#  Co chybí, se ve webu ukáže jako vypnuté s důvodem; zbytek běží dál.
+clavi:
+  semantic_model: intfloat/multilingual-e5-large   # stejný jako při kalibraci (calib.json); rychlejší: intfloat/multilingual-e5-small
+                                                   # česky: Seznam/retromae-small-cs ; null = vypnuto
+  semantic_threshold: 0.4       # práh podobnosti (z kalibrace Clavi)
+  semantic_temperature: null    # null = výchozí 0.02
+  llm_model: qwen2.5:7b         # nebo gemma3:12b ; null = vypnuto
+  llm_host: http://localhost:11434
+  llm_timeout: 120              # sekund na jednu větu

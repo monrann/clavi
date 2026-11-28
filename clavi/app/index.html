@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clavi – pooperační komplikace srozumitelně</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='10' width='3' height='5' fill='%238FB3A5'/%3E%3Crect x='5' y='7' width='3' height='8' fill='%23DE9B45'/%3E%3Crect x='9' y='4' width='3' height='11' fill='%23B0432E'/%3E%3Crect x='13' y='1' width='2' height='14' fill='%2364203F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF2F0; --surface:#FFFFFF; --ink:#16302D; --muted:#5A6D6A; --line:#D5DEDB; --soft:#F6F8F7;
+  --teal:#0E6B66; --teal-soft:#DCEDEA; --amber:#B7791F; --amber-soft:#FBF1DE;
+  --g0:#8FB3A5; --gI:#C2B65E; --gII:#DE9B45; --gIIIa:#D06A3B; --gIIIb:#B0432E; --gIVa:#8A2A3C; --gIVb:#64203F; --gV:#2E1A29;
+  --radius-s:6px; --radius-m:10px;
+  --font:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);font-size:15px;line-height:1.45;color:var(--ink);background:var(--paper)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:28px;padding:12px 24px;background:var(--ink);color:#EAF3F1}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.brand span{font-size:13px;color:#A9C2BE}
+.nav{display:flex;gap:4px}
+.nav button{background:none;border:0;padding:8px 14px;border-radius:var(--radius-s);color:#CFE0DD}
+.nav button[aria-current="page"]{background:#24433F;color:#fff}
+.top .spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:var(--radius-s)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.btn.ghost{background:none;border-color:#3D5D59;color:#EAF3F1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.savestate{display:flex;align-items:center;gap:8px;background:none;border:0;color:#CFE0DD;font-size:13px;padding:6px 8px;border-radius:6px}
+.savestate:hover{background:#24433F}
+.savestate b{color:#fff;font-weight:700}
+.savestate .tick,.saved .tick{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#2F7D5B;color:#fff;font-size:12px;font-weight:800;flex:none}
+.savestate.flash .tick{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.acts.done{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.saved{display:flex;gap:10px;align-items:flex-start}
+.saved b{display:block;color:#2F5216}
+.saved span{color:var(--muted);font-size:13.5px}
+.chip .n{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.btn.upload{background:#fff;border-color:#fff;color:var(--ink);font-weight:700}
+.btn.upload:hover{background:var(--teal-soft)}
+.linkbtn{background:none;border:0;padding:0;color:var(--teal);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* start: upload first */
+.start{min-height:calc(100vh - 58px);display:flex;align-items:flex-start;justify-content:center;padding:9vh 24px 60px}
+.start-inner{width:min(720px,100%)}
+.start h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+.start .lead{font-size:17px;color:var(--muted);max-width:60ch;margin:0 0 28px}
+.drop{background:var(--surface);border:2px dashed #B9C8C4;border-radius:16px;padding:34px 32px 30px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--teal);background:#F7FBFA}
+.drop.over{border-style:solid}
+.stairs-mark{width:160px;height:72px}
+.drop-title{font-size:20px;font-weight:800;margin:0}
+.drop-sub{color:var(--muted);margin:2px 0 16px}
+.drop-hint{color:var(--muted);font-size:13.5px;margin:12px 2px 0}
+.demo-line{margin:26px 2px 0;color:var(--muted)}
+.prog-bar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:12px 0 8px}
+.prog-bar i{display:block;flex:1;min-width:2px}
+.prog-bar i.wait{background:transparent}
+.prog-meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13.5px}
+.prog-title{font-size:18px;font-weight:800;margin:0}
+.prog-err{color:#9B2C2C;font-size:13px;margin:6px 0 0}
+.float-progress{position:fixed;right:20px;bottom:20px;width:340px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(22,48,45,.14);z-index:30}
+.float-progress .prog-title{font-size:15px}
+.drop-overlay{position:fixed;inset:0;background:rgba(14,107,102,.12);border:3px solid var(--teal);display:flex;align-items:center;justify-content:center;z-index:40;pointer-events:none}
+.drop-overlay div{background:var(--teal);color:#fff;font-weight:800;font-size:18px;padding:14px 22px;border-radius:12px}
+.selpop{position:absolute;z-index:35;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(22,48,45,.18);padding:10px;width:290px}
+.selpop p{margin:2px 4px 8px;font-size:13px;color:var(--muted)}
+.selpop button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 6px;border-radius:6px;font-size:13.5px}
+.selpop button:hover,.selpop button:focus-visible{background:var(--soft)}
+.selpop .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.learn{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:center}
+.learn b.big{font-size:26px;font-weight:800;margin-right:6px}
+.learn .facts{display:flex;gap:28px;flex-wrap:wrap}
+.learn .facts span{color:var(--muted)}
+.changes{margin-top:14px}
+.badge.lekar{background:#E5F0DA;color:#2F5216}
+.doctext mark.dm{background:#E5F0DA;box-shadow:0 0 0 2px #E5F0DA}
+.selhint{font-size:12.5px;color:var(--muted);padding:6px 16px 0}
+
+/* layout */
+.cases{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 58px)}
+aside{border-right:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;min-height:0}
+.queue-head{padding:16px 16px 10px}
+.queue-head h2{margin:0 0 10px;font-size:16px}
+.search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-s);font:inherit;background:#fff}
+.filters{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.queue{overflow:auto;flex:1;padding:0 8px 16px}
+.qi{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:var(--radius-s)}
+.qi:hover{background:#E6ECEA}
+.qi[aria-current="true"]{background:#fff;box-shadow:inset 3px 0 0 var(--teal)}
+.qi .id{font-weight:700}
+.qi .sub{grid-column:1;font-size:13px;color:var(--muted)}
+.qi .st{grid-column:2;grid-row:2;font-size:12px;color:var(--muted);text-align:right}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:2px 8px;border-radius:999px;font-weight:800;font-size:13px;color:#fff}
+.pill.light{color:var(--ink)}
+.pill.unsure{outline:2px dashed var(--amber);outline-offset:2px}
+
+main{overflow:auto;padding:22px 28px 60px;min-width:0}
+.case-head{display:flex;gap:24px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.case-head h1{margin:0;font-size:28px;letter-spacing:-.01em}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin-top:4px}
+.flagline{margin-top:10px;font-size:14px}
+.flagline strong{color:var(--teal)}
+.verdict{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:14px 18px}
+.verdict .big{font-size:44px;font-weight:800;line-height:1;min-width:84px;text-align:center;padding:10px 12px;border-radius:var(--radius-m);color:#fff}
+.verdict .txt{max-width:330px}
+.verdict .txt b{display:block;font-size:16px}
+.verdict .txt span{font-size:13px;color:var(--muted)}
+.verdict .acts{display:flex;flex-direction:column;gap:6px}
+
+section{margin-top:26px}
+section > h2{font-size:17px;margin:0 0 10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m)}
+
+/* timeline */
+.tl{padding:14px 16px 8px}
+.tl svg{display:block;width:100%;height:auto}
+.replay{display:flex;align-items:center;gap:14px;padding:6px 16px 14px;border-top:1px solid var(--line)}
+.replay input{flex:1;accent-color:var(--teal)}
+.replay output{min-width:220px;font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 16px 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* staircase + reader */
+.two{display:grid;grid-template-columns:minmax(420px,1.05fr) minmax(360px,1fr);gap:22px;align-items:start}
+.stairs{padding:8px 0}
+.step{display:grid;grid-template-columns:var(--w) 1fr;gap:0;border-bottom:1px solid var(--line);min-height:54px}
+.step:last-child{border-bottom:0}
+.step .tread{display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-weight:800;font-size:15px;color:#fff;background:var(--c);opacity:.22;transition:opacity .2s}
+.step .body{padding:9px 14px 10px}
+.step .q{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.step .q p{margin:0;font-size:14.5px}
+.step .state{font-size:12.5px;color:var(--muted);margin-top:2px}
+.step.done .tread{opacity:.5}
+.step.decisive{background:linear-gradient(90deg,transparent var(--w),color-mix(in srgb,var(--c) 8%,#fff) var(--w))}
+.step.decisive .tread{opacity:1}
+.step.decisive .q p{font-weight:700}
+.step.skipped .body{color:#8A9A97}
+.step.unknown .body{background:var(--amber-soft)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-s);overflow:hidden;flex:none}
+.seg button{border:0;background:#fff;padding:4px 10px;font-size:13px}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg button.changed[aria-pressed="true"]{background:var(--teal)}
+.ev{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.evq{border:1px solid var(--line);background:var(--soft);border-radius:var(--radius-s);padding:6px 9px;font-size:13px}
+.evq.model{border-color:#9CC9C3;background:#F2F9F8}
+.evq.ok{border-color:var(--teal)}
+.evlink{display:block;width:100%;text-align:left;border:0;background:none;padding:0;font-size:13px}
+.evlink:hover{color:var(--teal)}
+.evq .d{font-weight:700;margin-right:6px}
+.evq .src{color:var(--muted);margin-right:6px}
+.evbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.probs{margin:14px 0 4px;padding:14px 18px}
+.phead{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}.phead span{color:var(--muted, #5B6B68);font-size:14px}
+.pbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 10px;background:var(--line)}
+.pbar div{min-width:2px}
+.plegend{display:flex;flex-wrap:wrap;gap:16px;font-size:15px;align-items:center}
+.cert{display:inline-block;margin-left:6px;font-size:12.5px;padding:0 8px;border-radius:999px;background:var(--line)}
+.banner{background:var(--amber-soft, #FBF0DC);border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.banner p{margin:0 0 8px;font-size:14.5px}
+td.bact{white-space:nowrap}td.bact .fb{margin:2px}
+.badge{font-size:11.5px;border-radius:999px;padding:1px 8px;background:var(--line);color:var(--ink)}
+.badge.vyznam{background:var(--teal-soft);color:#0B4F4B}
+.badge.llm{background:#E7E3F3;color:#3C2F6B}
+.badge.okb{background:var(--teal);color:#fff}
+.fb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.fb:hover{border-color:var(--teal)}
+.evq details{margin-top:5px;font-size:12.5px;color:var(--muted)}
+.evq summary{cursor:pointer;color:var(--teal);width:max-content}
+.role{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:1px 8px;vertical-align:1px}
+.role.sup{background:var(--line);color:var(--ink);font-weight:400}
+.rejected{margin-top:12px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.rejected h3{font-size:14px;margin:0 0 6px}
+.rej{display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:4px 0;color:var(--muted)}
+.rej s{color:var(--muted)}
+.doctext mark.mm{background:var(--teal-soft);box-shadow:0 0 0 2px var(--teal-soft)}
+.more{font-size:12.5px;color:var(--teal);background:none;border:0;padding:0;text-align:left}
+.ask{margin-top:8px;font-size:13.5px;color:#7A5413}
+
+.reader{display:flex;flex-direction:column;max-height:760px}
+.docbar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.docbar select{flex:1;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-s);background:#fff}
+.doctext{padding:14px 18px;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;max-width:80ch}
+.doctext mark{background:#FFE29A;border-radius:3px;padding:1px 2px;box-shadow:0 0 0 2px #FFE29A}
+.doctext .ml{background:var(--teal-soft);box-shadow:0 0 0 2px var(--teal-soft)}
+.empty{color:var(--muted);padding:30px 18px}
+
+.side-info{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.box{padding:14px 16px}
+.box h3{margin:0 0 8px;font-size:15px}
+.box p{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
+.sim{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.sim:first-of-type{border-top:0}
+.sim button{background:none;border:0;padding:0;font-weight:700;color:var(--teal)}
+
+/* decision dialog */
+.correct{margin-top:14px;padding:14px 16px;border:1px solid var(--teal);border-radius:var(--radius-m);background:#F4FAF9;display:none}
+.correct.show{display:block}
+.correct h3{margin:0 0 6px;font-size:15px}
+.correct select,.correct textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:var(--radius-s);margin:6px 0;background:#fff}
+.correct .row{display:flex;gap:8px;justify-content:flex-end}
+
+/* overview */
+.overview{max-width:1100px;margin:0 auto;padding:26px 28px 60px;height:calc(100vh - 58px);overflow:auto}
+.overview h1{font-size:26px;margin:0 0 4px}
+.overview .lead{color:var(--muted);margin:0 0 22px;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{padding:14px 16px}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpi span{font-size:13.5px;color:var(--muted)}
+.dist{padding:16px}
+.distbar{display:flex;height:42px;border-radius:var(--radius-s);overflow:hidden}
+.distbar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;min-width:0}
+.distlab{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th,.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.t th{font-weight:700;color:var(--muted);font-size:13px}
+.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:var(--radius-m);opacity:0;transition:opacity .25s;pointer-events:none;display:flex;gap:14px;align-items:center;max-width:min(760px,92vw);z-index:50}
+.toast.act{pointer-events:auto}
+.toast button{background:none;border:1px solid #6E8D88;color:#fff;border-radius:6px;padding:4px 10px;white-space:nowrap}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+
+@media (max-width:1100px){.two,.side-info{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.cases{grid-template-columns:1fr;height:auto}aside{max-height:300px}.top{flex-wrap:wrap;gap:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Clavi</b><span>pooperační komplikace srozumitelně</span></div>
+  <nav class="nav" id="nav" aria-label="Hlavní navigace">
+    <button id="navOverview">Přehled</button>
+    <button id="navCases" aria-current="page">Případy</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="savestate hidden" id="saveState" type="button"></button>
+  <button class="btn ghost" id="exportBtn">Exportovat do registru</button>
+  <button class="btn upload" id="uploadBtn">Nahrát hospitalizace</button>
+  <input type="file" id="uploadFile" accept=".xml,text/xml" multiple hidden>
+</header>
+
+<section class="start hidden" id="viewStart" aria-labelledby="startTitle">
+  <div class="start-inner">
+    <h1 id="startTitle">Nahrajte hospitalizace</h1>
+    <p class="lead">Clavi u každé hospitalizace najde pooperační komplikace, navrhne stupeň Clavien–Dindo a ukáže věty, ze kterých vychází. Rozhoduje lékař.</p>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHint">
+      <svg class="stairs-mark" viewBox="0 0 160 72" aria-hidden="true">
+        <rect x="0" y="64" width="20" height="8" rx="2" fill="var(--g0)"/><rect x="20" y="56" width="20" height="16" rx="2" fill="var(--gI)"/>
+        <rect x="40" y="48" width="20" height="24" rx="2" fill="var(--gII)"/><rect x="60" y="40" width="20" height="32" rx="2" fill="var(--gIIIa)"/>
+        <rect x="80" y="32" width="20" height="40" rx="2" fill="var(--gIIIb)"/><rect x="100" y="24" width="20" height="48" rx="2" fill="var(--gIVa)"/>
+        <rect x="120" y="16" width="20" height="56" rx="2" fill="var(--gIVb)"/><rect x="140" y="8" width="20" height="64" rx="2" fill="var(--gV)"/>
+      </svg>
+      <div id="dropBody">
+        <p class="drop-title">Přetáhněte sem XML soubory</p>
+        <p class="drop-sub">jeden soubor nebo celou várku z nemocničního systému</p>
+        <button class="btn primary" id="pickBtn" type="button">Vybrat soubory</button>
+      </div>
+    </div>
+    <p class="drop-hint" id="dropHint">Zpracování probíhá jen na tomto počítači. Soubory neopouštějí nemocnici.</p>
+    <p class="demo-line" id="demoLine"><button class="linkbtn" id="demoBtn" type="button">Otevřít ukázková data</button> <span>500 syntetických hospitalizací FN Brno</span></p>
+  </div>
+</section>
+
+<div class="float-progress hidden" id="floatProgress" role="status" aria-live="polite"></div>
+<div class="drop-overlay hidden" id="dropOverlay" aria-hidden="true"><div>Pusťte soubory a Clavi je zpracuje</div></div>
+<div class="selpop hidden" id="selPop" role="dialog" aria-label="Doplnit doklad"></div>
+
+<div class="cases" id="viewCases">
+  <aside aria-label="Fronta případů">
+    <div class="queue-head">
+      <h2>Fronta případů</h2>
+      <input class="search" id="search" type="search" placeholder="Hledat pacienta nebo operaci" aria-label="Hledat">
+      <div class="filters" id="filters">
+        <button class="chip" data-f="todo" aria-pressed="true">Ke kontrole</button>
+        <button class="chip" data-f="unsure" aria-pressed="false">Systém si není jistý</button>
+        <button class="chip" data-f="done" aria-pressed="false">Hotovo</button>
+        <button class="chip" data-f="all" aria-pressed="false">Vše</button>
+      </div>
+    </div>
+    <div class="queue" id="queue" role="list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<div class="overview hidden" id="viewOverview"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const GRADES = ["0","I","II","IIIa","IIIb","IVa","IVb","V"];
+const COLOR = g => getComputedStyle(document.documentElement).getPropertyValue("--g" + g).trim();
+const LIGHT = new Set(["0","I"]);
+const SEV = g => GRADES.indexOf(g);
+const STEP_GRADE = s => s === "V" ? "V" : s.startsWith("IV") ? "IVa" : s === "III:CA" ? "IIIb" : s.startsWith("III") ? "IIIa" : s === "II" ? "II" : s === "I" ? "I" : null;
+const ORGAN_NAMES = {"plíce":"plíce","ledviny":"ledviny","oběh":"oběh"};
+
+/* ---------- storage (per browser; on-prem version keeps this in the hospital database) */
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem("clavi.v1") || "{}"); } catch(e){ return {}; } },
+  set(v){ try { localStorage.setItem("clavi.v1", JSON.stringify(v)); } catch(e){} }
+};
+let DB = store.get();           // {caseId: {overrides:{fact:value}, status, grade, reason, note, ts}}
+const rec = id => (DB[id] = DB[id] || {overrides:{}});
+
+/* ---------- Clavien-Dindo logic: facts from evidence, grade from facts (same rules as the Python engine) */
+function factsFrom(ev, uptoDay){
+  const t = ev.filter(e => e.kind === "treatment" && (uptoDay == null || e.day <= uptoDay));
+  const by = pred => t.filter(pred);
+  const organs = [...new Set(t.filter(e => e.step.startsWith("IV:") && e.step !== "IV:MODS").map(e => e.step.split(":")[1]))].sort();
+  const mods = by(e => e.step === "IV:MODS");
+  const ca = by(e => e.step === "III:CA"), la = by(e => e.step === "III:LA");
+  return {
+    death:        {value: by(e => e.step === "V").length > 0, ev: by(e => e.step === "V")},
+    organ_failure:{value: organs.length > 0 || mods.length > 0, ev: by(e => e.step.startsWith("IV"))},
+    multi_organ:  {value: organs.length >= 2 || mods.length > 0, ev: by(e => e.step.startsWith("IV:")), organs},
+    procedure:    {value: by(e => e.step.startsWith("III")).length > 0, ev: by(e => e.step.startsWith("III"))},
+    ga:           {value: ca.length ? true : (la.length ? false : null), ev: ca.concat(la)},
+    drugs:        {value: by(e => e.step === "II").length > 0, ev: by(e => e.step === "II")},
+    deviation:    {value: by(e => e.step === "I").length > 0, ev: by(e => e.step === "I")},
+  };
+}
+function withOverrides(f, ov){
+  const out = {};
+  for (const k in f) out[k] = Object.assign({}, f[k], {auto: f[k].value, changed: k in ov && ov[k] !== f[k].value});
+  for (const k in ov) if (out[k]) out[k].value = ov[k];
+  return out;
+}
+function gradeOf(f){
+  if (f.death.value) return {grade:"V", decisive:"death", alts:[]};
+  if (f.organ_failure.value) return {grade: f.multi_organ.value ? "IVb" : "IVa", decisive: f.multi_organ.value ? "multi_organ" : "organ_failure", alts:[]};
+  if (f.procedure.value){
+    if (f.ga.value === null) return {grade:"IIIa", decisive:"ga", alts:["IIIb"]};
+    return {grade: f.ga.value ? "IIIb" : "IIIa", decisive: f.ga.value ? "ga" : "procedure", alts:[]};
+  }
+  if (f.drugs.value) return {grade:"II", decisive:"drugs", alts:[]};
+  if (f.deviation.value) return {grade:"I", decisive:"deviation", alts:[]};
+  return {grade:"0", decisive:null, alts:[]};
+}
+const evId = e => `${e.doc}:${e.start}:${e.step}:${e.source || "pravidla"}`;
+const isModel = e => e.source === "význam" || e.source === "LLM";
+const norm = t => String(t || "").toLowerCase().replace(/\d+([,.]\d+)?/g, "#").replace(/\s+/g, " ").trim();
+const LEX_V = {"Přidat do slovníku: nový výraz": "ok", "Přidat výjimku: není komplikace": "notcomp", "Opravit pravidlo: špatně přečteno": "misread"};
+let _lexKey = null, _lexMap = new Map();
+function approvedLex(){
+  // doctor-approved decisions are applied to every case: same sentence + same step => same verdict
+  const k = JSON.stringify([DB.__lex || {}, DB.__batch || {}]);
+  if (k === _lexKey) return _lexMap;
+  _lexKey = k; _lexMap = new Map();
+  for (const p of lexiconProposals()) if ((DB.__lex || {})[p.key]) for (const q of p.quotes) _lexMap.set(p.step + "|" + norm(q), LEX_V[p.kind]);
+  for (const [key, b] of Object.entries(DB.__batch || {})) _lexMap.set(key, b.v);
+  return _lexMap;
+}
+const ownFb = (c, e) => ((rec(c.id).fb || {})[evId(e)] || {}).v;
+const lexFb = e => approvedLex().get(e.step + "|" + norm(e.quote));
+const fbOf = (c, e) => ownFb(c, e) || lexFb(e);
+/* ---------- probabilities through the tree (same formulas as probability.py, parameters from calib.json) */
+let CALIB = {rule: .97, sem_a: 1, sem_b: 1, sem_c: 1, llm: .8, leak: .03, ga_prior: .5,
+  prior: {I: .3, II: .25, IIIa: .15, IIIb: .12, IVa: .08, IVb: .07, V: .03}};
+const sigm = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+function evProb(c, e){
+  if (fbOf(c, e) === "ok") return 1;
+  const s = e.source || "pravidla";
+  if (s === "význam") return sigm(CALIB.sem_a + CALIB.sem_b * ((e.score ?? .9) - .9) * 10 + CALIB.sem_c * ((e.vote ?? .5) - .5) * 4);
+  if (s === "LLM") return CALIB.llm;
+  return CALIB.rule;   // lexicon rule or doctor-verified sentence
+}
+function factProbs(c, uptoDay){
+  const by = {};
+  for (const e of activeEvidence(c)){
+    if (e.kind !== "treatment" || (uptoDay != null && e.day > uptoDay)) continue;
+    const k = norm(e.quote); by[e.step] = by[e.step] || {}; by[e.step][k] = Math.max(by[e.step][k] || 0, evProb(c, e));
+  }
+  const q = {}; for (const st in by) q[st] = 1 - Object.values(by[st]).reduce((a, p) => a * (1 - p), 1);
+  const g = st => q[st] || 0;
+  const org = Object.keys(q).filter(st => st.startsWith("IV:") && st !== "IV:MODS").map(st => q[st]);
+  const none = org.reduce((a, p) => a * (1 - p), 1);
+  const one = org.reduce((acc, p, i) => acc + p * org.reduce((a, o, j) => j === i ? a : a * (1 - o), 1), 0);
+  const mods = g("IV:MODS"), ca = g("III:CA"), la = g("III:LA"), unk = g("III:?");
+  const proc = 1 - (1 - ca) * (1 - la) * (1 - unk), gaMass = ca + (1 - ca) * (1 - la) * unk * CALIB.ga_prior;
+  return {death: g("V"), organ_failure: 1 - (1 - mods) * none, multi_organ: mods + (1 - mods) * (1 - none - one),
+          procedure: proc, ga: proc > 1e-9 ? gaMass / proc : CALIB.ga_prior, drugs: g("II"), deviation: g("I")};
+}
+function gradeProbs(c, uptoDay){
+  const R = rec(c.id);
+  if (uptoDay == null && R.status && R.status !== "todo" && R.grade) return Object.fromEntries(GRADES.map(g => [g, g === R.grade ? 1 : 0]));
+  const f = factProbs(c, uptoDay), ov = uptoDay == null ? R.overrides : {};
+  for (const k in ov) if (k in f) f[k] = ov[k] === null ? CALIB.ga_prior : ov[k] ? 1 : 0;
+  return probsFromFacts(f, !Object.keys(ov).length);
+}
+function probsFromFacts(f0, leak){
+  const f = Object.assign({}, f0);
+  if (f.multi_organ > f.organ_failure) f.organ_failure = f.multi_organ;
+  const out = {}; let rest = 1;
+  out.V = f.death; rest *= 1 - f.death;
+  const multi = Math.min(f.multi_organ, f.organ_failure);
+  out.IVb = rest * multi; out.IVa = rest * (f.organ_failure - multi); rest *= 1 - f.organ_failure;
+  out.IIIb = rest * f.procedure * f.ga; out.IIIa = rest * f.procedure * (1 - f.ga); rest *= 1 - f.procedure;
+  out.II = rest * f.drugs; rest *= 1 - f.drugs;
+  out.I = rest * f.deviation; out["0"] = rest * (1 - f.deviation);
+  if (leak){ const m = out["0"] * CALIB.leak; out["0"] -= m; for (const g in CALIB.prior) out[g] += m * CALIB.prior[g]; }
+  return out;
+}
+const pct = (p, sure) => p < .005 ? "<1 %" : (p > .995 && !sure) ? ">99 %" : Math.round(p * 100) + " %";
+const FACT_CZ = {death: "úmrtí", organ_failure: "selhání orgánu", multi_organ: "selhání více orgánů", procedure: "zákrok",
+  ga: "celková anestezie u zákroku", drugs: "léčba nad rámec stupně I", deviation: "odchylka od průběhu"};
+function probHTML(c){
+  const P = gradeProbs(c, replayDay), f = factProbs(c, replayDay), R = rec(c.id);
+  const shown = GRADES.filter(g => P[g] >= .01).sort((a, b) => P[b] - P[a]);
+  const done = replayDay == null && R.status && R.status !== "todo";
+  let note = "";
+  if (done) note = "Stupeň potvrdil lékař.";
+  else {
+    // the fact whose truth is least certain explains most of the spread
+    // the fact whose doubt can most change the leading grade (a lower fact behind a higher one changes nothing)
+    const top = GRADES.reduce((a, g) => P[g] > P[a] ? g : a, "0"), ov = R.overrides;
+    const impact = k => { const hi = Object.assign({}, f, {[k]: 1}), lo = Object.assign({}, f, {[k]: 0});
+      for (const o in ov) if (o in hi){ hi[o] = lo[o] = ov[o] === null ? CALIB.ga_prior : ov[o] ? 1 : 0; }
+      return f[k] * (1 - f[k]) * Math.abs(probsFromFacts(hi, true)[top] - probsFromFacts(lo, true)[top]); };
+    const k = Object.keys(f).filter(x => !(x in ov) && (x !== "ga" || f.procedure > .05)).map(x => [x, impact(x)]).sort((a, b) => b[1] - a[1]).filter(x => x[1] > .01).map(x => x[0])[0];
+    note = k ? `Nejistota hlavně v otázce: ${FACT_CZ[k]} (pravděpodobnost ${pct(f[k])}${k === "ga" && f.procedure > .05 ? ", v textu chybí údaj o anestezii" : ""}).`
+             : (1 - P[evaluate(c, replayDay).grade]) > .05
+               ? `Údaje jsou jisté. Zbylých ${pct(1 - P[evaluate(c, replayDay).grade])} je opatrnost: část komplikací v tomto stylu zápisu systém nemusí poznat.`
+               : "Všechny rozhodující údaje mají vysokou jistotu.";
+  }
+  return `<div class="panel probs" aria-label="Pravděpodobnost stupňů">
+    <div class="phead"><b>Pravděpodobnost stupňů</b><span>${esc(note)}</span></div>
+    <div class="pbar">${GRADES.filter(g => P[g] >= .005).map(g => `<div style="flex:${P[g]};background:${COLOR(g)}" title="${g}: ${pct(P[g])}"></div>`).join("")}</div>
+    <div class="plegend">${shown.map(g => `<span>${pill(g)} ${pct(P[g], done)}</span>`).join("")}</div></div>`;
+}
+function corroborated(c, F){
+  // a model-only decisive fact is trusted when two different sentences say it,
+  // or when the independently trained second-opinion model marks the same sentence
+  if (new Set(F.ev.map(e => norm(e.quote))).size >= 2) return true;
+  const ml = new Set((c.ml || []).map(m => m.doc + ":" + m.start + ":" + m.step.split(":")[0]));
+  return F.ev.some(e => ml.has(e.doc + ":" + e.start + ":" + e.step.split(":")[0]));
+}
+function activeEvidence(c){
+  return c.evidence.filter(e => { const v = fbOf(c, e); return v !== "notcomp" && v !== "misread"; });
+}
+function influenceOf(f, grade){
+  const out = {};
+  for (const k of ["death","organ_failure","multi_organ","procedure","ga","drugs","deviation"]){
+    if (f[k].value !== true) continue;
+    const g = {}; for (const kk in f) g[kk] = Object.assign({}, f[kk]);
+    g[k].value = false; if (k === "organ_failure") g.multi_organ.value = false;
+    const ng = gradeOf(g).grade;
+    if (ng !== grade) out[k] = ng;
+  }
+  return out;
+}
+function evaluate(c, uptoDay){
+  const ev = activeEvidence(c);
+  const auto = factsFrom(ev, uptoDay);
+  const ov = (uptoDay == null) ? rec(c.id).overrides : {};
+  const f = withOverrides(auto, ov);
+  const r = Object.assign({facts:f, autoGrade: gradeOf(factsFrom(c.evidence, uptoDay)).grade}, gradeOf(f));
+  r.influence = influenceOf(f, r.grade);
+  // a decisive fact that only a model found (and nobody confirmed) makes the case uncertain
+  r.modelOnly = Object.keys(r.influence).filter(k => !f[k].changed && f[k].ev.length && f[k].ev.every(e => isModel(e) && fbOf(c, e) !== "ok") && !corroborated(c, f[k]));
+  r.modelBacked = Object.keys(r.influence).filter(k => !f[k].changed && f[k].ev.length && f[k].ev.every(e => isModel(e) && fbOf(c, e) !== "ok") && !r.modelOnly.includes(k));
+  r.unsure = r.alts.length > 0 || r.modelOnly.length > 0;
+  return r;
+}
+function firstFlagDay(c){
+  const days = [...new Set(c.evidence.filter(e => e.kind === "treatment").map(e => e.day))].sort((a,b)=>a-b);
+  for (const d of days){ if (gradeOf(factsFrom(c.evidence, d)).grade !== "0") return d; }
+  return null;
+}
+const D = d => (d >= 0 ? "D+" : "D") + d;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const pill = (g, unsure) => `<span class="pill${LIGHT.has(g) ? " light" : ""}${unsure ? " unsure" : ""}" style="background:${COLOR(g)}">${g === "0" ? "0" : g}</span>`;
+const statusOf = c => rec(c.id).status || "todo";
+const STATUS_TXT = {todo:"Ke kontrole", confirmed:"Potvrzeno", corrected:"Opraveno"};
+
+/* ---------- precompute */
+let CASES = [];
+const META = new Map();
+function indexCase(c){ const r = evaluate(c); META.set(c.id, {flag: firstFlagDay(c), autoGrade: r.autoGrade, unsure: r.unsure}); }
+function addCases(list){ for (const c of list){ CASES.push(c); indexCase(c); } }
+
+/* ---------- queue */
+let filter = "todo", query = "", current = null, replayDay = null, docSel = null, hl = null;
+function queueList(){
+  const q = query.toLowerCase(), E = new Map(CASES.map(c => [c.id, evaluate(c)]));
+  return CASES.filter(c => {
+    const st = statusOf(c);
+    if (filter === "todo" && st !== "todo") return false;
+    if (filter === "done" && st === "todo") return false;
+    if (filter === "unsure" && (st !== "todo" || !E.get(c.id).unsure)) return false;
+    return !q || c.id.toLowerCase().includes(q) || (c.operation || "").toLowerCase().includes(q);
+  }).sort((a, b) => {
+    const ua = E.get(a.id).unsure, ub = E.get(b.id).unsure;
+    if (ua !== ub) return ua ? -1 : 1;
+    return SEV(E.get(b.id).grade) - SEV(E.get(a.id).grade) || a.id.localeCompare(b.id);
+  });
+}
+function renderQueue(){
+  const all = CASES.map(c => [statusOf(c), evaluate(c).unsure]);
+  const cnt = {todo: all.filter(x => x[0] === "todo").length, unsure: all.filter(x => x[0] === "todo" && x[1]).length, done: all.filter(x => x[0] !== "todo").length, all: all.length};
+  document.querySelectorAll("#filters .chip").forEach(ch => { const lab = ch.dataset.label || (ch.dataset.label = ch.textContent);
+    ch.innerHTML = `${esc(lab)}<span class="n">${cnt[ch.dataset.f]}</span>`; });
+  bumpSavedQuiet();
+  const list = queueList();
+  const el = document.getElementById("queue");
+  if (!list.length){ el.innerHTML = `<p class="empty">V tomto filtru nejsou žádné případy. Zvolte jiný filtr nahoře.</p>`; return; }
+  const pend = filter === "unsure" ? pendingSentences() : [];
+  el.innerHTML = (pend.length ? `<div class="banner"><p>${list.length} ${list.length < 5 ? "případy čekají" : "případů čeká"} na ${pend.length} ${pend.length === 1 ? "větu" : pend.length < 5 ? "věty" : "vět"}, které našel jen model.</p><button class="btn" id="batchGo">Ověřit věty najednou</button></div>` : "")
+    + list.slice(0, 400).map(c => {
+    const r = evaluate(c), st = statusOf(c);
+    return `<button class="qi" role="listitem" data-id="${c.id}" aria-current="${current && current.id === c.id}">
+      <span class="id">${c.id}</span>${pill(r.grade, r.unsure)}
+      <span class="sub">${esc(shortOp(c.operation))}, ${c.sex || ""} ${c.age || ""}</span>
+      <span class="st">${STATUS_TXT[st]}</span></button>`;
+  }).join("");
+}
+function shortOp(op){ return (op || "").replace("Pancreatoduodenectomia","Pankreatoduodenektomie").replace(" - pylorus preserving"," (PPPD)").slice(0, 46); }
+
+/* ---------- case view */
+const STEPS = [
+  {g:"V",    fact:"death",        q:"Zemřel pacient během hospitalizace?"},
+  {g:"IVb",  fact:"multi_organ",  q:"Selhává víc než jeden orgán současně?", parent:"organ_failure"},
+  {g:"IVa",  fact:"organ_failure",q:"Selhal orgán a byla nutná orgánová podpora (ventilace, eliminační metoda, vazopresory)?"},
+  {g:"IIIb", fact:"ga",           q:"Proběhl zákrok v celkové anestezii?", parent:"procedure", tri:true},
+  {g:"IIIa", fact:"procedure",    q:"Byl nutný chirurgický, endoskopický nebo radiologický zákrok?"},
+  {g:"II",   fact:"drugs",        q:"Byla nutná léčba nad rámec stupně I (antibiotika, transfuze, parenterální výživa)?"},
+  {g:"I",    fact:"deviation",    q:"Odchylka od běžného průběhu, řešená jen základními opatřeními?"},
+  {g:"0",    fact:null,           q:"Bez komplikace"},
+];
+const ORDER = ["death","organ_failure","multi_organ","procedure","ga","drugs","deviation"];
+
+function openCase(id){
+  current = CASES.find(c => c.id === id); replayDay = null; docSel = null; hl = null;
+  renderCase(); renderQueue();
+  document.getElementById("main").scrollTop = 0;
+}
+function renderCase(){
+  const c = current, main = document.getElementById("main");
+  if (!c){ main.innerHTML = `<p class="empty">Vyberte případ ve frontě vlevo.</p>`; return; }
+  const r = evaluate(c, replayDay), full = evaluate(c), R = rec(c.id), m = META.get(c.id);
+  const g = r.grade, changed = Object.keys(R.overrides).length > 0;
+  const isDone = R.status && R.status !== "todo";
+  const titleTxt = isDone ? (g === "0" ? "Bez komplikace" : `Stupeň ${g}`) : g === "0" ? "Bez komplikace" : `Navržený stupeň ${g}`;
+  const WHY = {V:"Pacient během hospitalizace zemřel.", IVb:"Selhávalo víc orgánů současně a byla nutná orgánová podpora.",
+    IVa:"Selhal jeden orgán a byla nutná orgánová podpora.", IIIb:"Komplikace vyžadovala zákrok v celkové anestezii.",
+    IIIa:"Komplikace vyžadovala zákrok bez celkové anestezie.", II:"Komplikace vyžadovala léčbu nad rámec stupně I.",
+    I:"Odchylka od průběhu, řešená jen základními opatřeními.", "0":"V dokumentaci nebyla nalezena léčba, která by znamenala komplikaci."};
+  const why = r.alts.length ? `Chybí údaj o anestezii. Pokud byl zákrok v celkové anestezii, jde o ${r.alts[0]}.`
+            : r.modelOnly.length ? `${WHY[g]} Rozhodující údaj ale našel jen model, ne slovník, a jen v jedné větě. Ověřte ho prosím.`
+            : r.modelBacked.length ? `${WHY[g]} Rozhodující údaj našel model, ne slovník. Potvrzují ho dvě různé věty nebo nezávislý druhý model.` : WHY[g];
+  const flag = m.flag;
+  main.innerHTML = `
+  <div class="case-head">
+    <div>
+      <h1>${c.id}</h1>
+      <div class="meta"><span>${esc(c.sex || "")}, ${c.age || "?"} let</span><span>${esc(shortOp(c.operation))}</span><span>Dg. ${esc(c.dg || "")}</span><span>Hospitalizace ${D(c.admit)} až ${D(c.last)}</span></div>
+      <div class="flagline">${flag != null ? `Systém by na komplikaci upozornil <strong>${D(flag)}</strong>, propouštěcí zpráva vznikla ${D(c.last)}.` : "Během hospitalizace systém neupozornil na žádnou komplikaci."}</div>
+    </div>
+    <div class="verdict">
+      <div class="big" style="background:${COLOR(g)};color:${LIGHT.has(g) ? "var(--ink)" : "#fff"}">${g}</div>
+      <div class="txt"><b>${replayDay != null ? `Stav ke dni ${D(replayDay)}: ${g === "0" ? "bez komplikace" : "stupeň " + g}` : titleTxt}${r.alts.length ? " nebo " + r.alts.join(", ") : ""}</b><span>${esc(why)}</span></div>
+      ${R.status && R.status !== "todo" && replayDay == null ? `<div class="acts done">
+        <div class="saved"><span class="tick" aria-hidden="true">✓</span><div><b>${R.status === "corrected" ? "Opraveno lékařem" : "Potvrzeno lékařem"}</b>
+          <span>${when(R.ts)} · ${SERVER ? "zapsáno do registru (registry.csv)" : "uloženo v tomto prohlížeči"}</span></div></div>
+        <button class="btn" id="reopenBtn">Vrátit ke kontrole</button>
+      </div>` : `<div class="acts">
+        <button class="btn primary" id="confirmBtn" ${replayDay != null ? "disabled" : ""}>${changed ? `Uložit opravu na ${full.grade}` : `Potvrdit stupeň ${full.grade}`}</button>
+        ${changed ? `<button class="btn" id="resetBtn">Vrátit návrh systému</button>` : ""}
+      </div>`}
+    </div>
+  </div>
+  ${probHTML(c)}
+  <div class="correct" id="correctBox">
+    <h3>Proč jste fakt změnili?</h3>
+    <select id="reason"><option value="">Vyberte důvod</option><option>Údaj v textu chybí, vím ho odjinud</option><option>Systém text špatně pochopil</option><option>Událost nebyla komplikace, ale plánovaná péče</option><option>Jiný důvod</option></select>
+    <textarea id="note" rows="2" placeholder="Poznámka pro tým (nepovinné)"></textarea>
+    <div class="row"><button class="btn" id="cancelCorrect">Zpět</button><button class="btn primary" id="saveCorrect">Uložit opravu</button></div>
+  </div>
+
+  <section>
+    <h2>Průběh hospitalizace</h2>
+    <div class="panel">
+      <div class="tl" id="tl"></div>
+      <div class="legend"><span><i style="background:#3B5E59"></i>ORIM</span><span><i style="background:#8FB3AC"></i>JIP</span><span><i style="background:#DCE6E3"></i>standardní oddělení</span><span><i style="background:#2C7A74"></i>CRP</span><span><i style="background:var(--amber)"></i>teplota zvýšená</span><span>Kroužek: co se stalo. Kosočtverec: jaká léčba, barva podle stupně.</span></div>
+      <div class="replay"><button class="btn" id="playBtn">Přehrát hospitalizaci</button>
+        <input type="range" id="replay" min="${c.admit}" max="${c.last}" value="${replayDay ?? c.last}" aria-label="Den hospitalizace">
+        <output id="replayOut">${replayDay != null ? `Den ${D(replayDay)}` : "Celá hospitalizace"}</output></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>Proč tento stupeň</h2>
+      <div class="panel stairs" id="stairs"></div>
+    </div>
+    <div>
+      <h2>Dokumentace</h2>
+      <div class="panel reader">
+        <div class="docbar"><select id="docSel" aria-label="Dokument"></select></div>
+        <div class="selhint">Chybí v návrhu nějaká léčba? Označte větu v textu myší a vyberte, co dokládá.</div>
+        <div class="doctext" id="docText"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="side-info">
+    <div class="panel box" id="simBox"></div>
+    <div class="panel box" id="modelBox"></div>
+  </div>`;
+  renderTimeline(c, r); renderStairs(c, r); renderDocs(c); renderSide(c, full);
+  bindCase(c, full);
+}
+
+function renderStairs(c, r){
+  const f = r.facts, decisiveIdx = ORDER.indexOf(r.decisive);
+  const evaluated = new Set(); // facts the tree looked at, in tree order
+  for (const k of ["death","organ_failure","procedure","drugs","deviation"]){
+    evaluated.add(k);
+    if (k === "organ_failure" && f.organ_failure.value){ evaluated.add("multi_organ"); break; }
+    if (k === "procedure" && f.procedure.value){ evaluated.add("ga"); break; }
+    if (f[k].value) break;
+  }
+  const html = STEPS.map((s, i) => {
+    const w = 46 + (STEPS.length - 1 - i) * 14;
+    if (!s.fact){
+      const dec = r.grade === "0";
+      return `<div class="step ${dec ? "decisive" : "skipped"}" style="--w:${w}px;--c:${COLOR("0")}"><div class="tread" style="color:var(--ink)">0</div><div class="body"><div class="q"><p>${s.q}</p></div><div class="state">${dec ? "Na žádnou otázku výš systém neodpověděl ano." : ""}</div></div></div>`;
+    }
+    const F = f[s.fact];
+    const parentOff = s.parent && !f[s.parent].value;
+    const isDec = r.grade === s.g;
+    const looked = evaluated.has(s.fact) && !parentOff;
+    let cls = isDec ? "decisive" : looked ? "done" : "skipped";
+    if (F.value === null && !parentOff) cls += " unknown";
+    const val = F.value === true ? "Ano" : F.value === false ? "Ne" : "Nevím";
+    const state = parentOff ? "Netýká se, otázka o stupeň níž je ne."
+      : !looked ? "Neposuzuje se, rozhodla otázka výš."
+      : F.changed ? `Opraveno lékařem (systém navrhl: ${F.auto === true ? "ano" : F.auto === false ? "ne" : "nevím"}).`
+      : r.influence[s.fact] ? `Tento údaj rozhoduje. Bez něj by byl stupeň ${r.influence[s.fact]}.`
+      : (F.value === true && F.ev.length) ? `Podpůrný údaj: stupeň by se bez něj nezměnil.`
+      : F.ev.length ? `Systém našel ${F.ev.length} ${F.ev.length === 1 ? "doklad" : F.ev.length < 5 ? "doklady" : "dokladů"} v dokumentaci.`
+      : "V dokumentaci nebyl nalezen žádný doklad.";
+    const organs = s.fact === "multi_organ" && F.organs.length ? ` Orgány: ${F.organs.join(", ")}.` : "";
+    const fp = factProbs(c, replayDay)[s.fact];
+    const showCert = !parentOff && looked && !F.changed && F.ev.length && fp != null && (F.value === true || s.fact === "ga");
+    const cert = showCert ? ` <span class="cert">${s.fact === "ga" ? `Celková anestezie: ${pct(fp, fp === 1)}` : `Jistota ${pct(fp, fp === 1)}`}</span>` : "";
+    const opts = s.tri ? [["Ano",true],["Ne",false],["Nevím",null]] : [["Ano",true],["Ne",false]];
+    const seg = parentOff ? "" : `<div class="seg" role="group" aria-label="Odpověď">${opts.map(([t,v]) =>
+      `<button data-fact="${s.fact}" data-val="${v}" aria-pressed="${F.value === v}" class="${F.changed ? "changed" : ""}" ${replayDay != null ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
+    const evs = (!parentOff && looked) ? distinct(F.ev).slice(0, 2) : [];
+    const ask = (s.fact === "ga" && F.value === null && !parentOff) ? `<div class="ask">V dokumentaci chybí údaj o anestezii. Zkontrolujte protokol výkonu a odpovězte ano, nebo ne.</div>` : "";
+    return `<div class="step ${cls}" style="--w:${w}px;--c:${COLOR(s.g)}">
+      <div class="tread" style="${LIGHT.has(s.g) ? "color:var(--ink)" : ""}">${s.g}</div>
+      <div class="body"><div class="q"><p>${s.q}${(!parentOff && looked && r.influence[s.fact]) ? `<span class="role">rozhoduje</span>` : (!parentOff && looked && F.value === true) ? `<span class="role sup">podpůrný</span>` : ""}</p>${seg}</div>
+        <div class="state">${state}${organs}${cert}</div>${ask}
+        ${evs.length ? `<div class="ev">${evs.map(e => evChip(c, e)).join("")}${F.ev.length > 2 ? `<button class="more" data-more="${s.fact}">Zobrazit všech ${F.ev.length}</button>` : ""}</div>` : ""}
+      </div></div>`;
+  }).join("");
+  document.getElementById("stairs").innerHTML = html + rejectedList(c);
+}
+function distinct(ev){
+  const seen = new Set(), out = [];
+  for (const e of ev.slice().sort((a, b) => a.day - b.day)){
+    const k = e.quote.replace(/\d+([,.]\d+)?/g, "#");
+    if (!seen.has(k)){ seen.add(k); out.push(e); }
+  }
+  return out;
+}
+const SRC = {pravidla:["Slovník",""], "význam":["Podle významu","vyznam"], LLM:["Jazykový model","llm"], "lékař":["Ověřeno lékařem","lekar"]};
+const LLM_CZ = {grade1_basic_measures:"základní opatření (stupeň I)", drug_therapy:"léčba nad rámec stupně I",
+  procedure_local_or_sedation:"zákrok v místní anestezii nebo sedaci", procedure_general_anaesthesia:"zákrok v celkové anestezii",
+  procedure_anaesthesia_not_stated:"zákrok bez uvedené anestezie", icu_organ_support:"orgánová podpora na JIP/ORIM", death:"úmrtí"};
+function whyText(e){
+  if (e.source === "lékař") return `Lékař tuto větu ověřil jako ${STEP_CZ(e.step)}${e.verified_ts ? " (" + e.verified_ts.slice(0, 10).split("-").reverse().join(". ") + ")" : ""}. Systém ji od té doby používá ve všech případech se stejnou větou a podobné věty pozná i jeho model podle významu.`;
+  if (e.source === "význam") return `Věta má podobný význam jako ověřený příklad „${e.proto || ""}“ (shoda ${Math.round((e.score || 0) * 100)} %).`;
+  if (e.source === "LLM") return `Lokální jazykový model zařadil větu jako „${LLM_CZ[e.llm_cat] || e.llm_cat || ""}“ a opřel se o slova „${e.llm_quote || ""}“.`
+    + (e.sem_steps && e.sem_steps.length && e.sem_steps.join() !== e.step ? ` Model podle významu ji četl jako ${e.sem_steps.map(STEP_CZ).join(", ")}; jazykový model to zpřesnil.` : "");
+  return e.match ? `Ve větě je výraz „${e.match}“ ze slovníku pracoviště: ${e.label}.` : `Věta odpovídá pravidlu ze slovníku pracoviště: ${e.label}.`;
+}
+function evChip(c, e){
+  const doc = c.docs.find(d => d.id === e.doc);
+  const q = e.quote.length > 120 ? e.quote.slice(0, 117) + "…" : e.quote;
+  const [sl, sc] = SRC[e.source || "pravidla"] || SRC.pravidla, v = fbOf(c, e), id = evId(e);
+  return `<div class="evq${isModel(e) ? " model" : ""}${v === "ok" ? " ok" : ""}">
+    <button class="evlink" data-doc="${e.doc}" data-s="${e.start}" data-e="${e.end}"><span class="d">${D(e.day)}</span><span class="src">${esc(doc ? doc.label : "")}</span>${esc(q)}</button>
+    <div class="evbar"><span class="badge ${sc}">${sl}</span>${v === "ok" ? `<span class="badge okb">${ownFb(c, e) ? "Potvrzeno lékařem" : "Ve schváleném slovníku"}</span>` :
+      `<button class="fb" data-fb="ok" data-ev="${esc(id)}">Správně</button><button class="fb" data-fb="notcomp" data-ev="${esc(id)}">Není komplikace</button><button class="fb" data-fb="misread" data-ev="${esc(id)}">Špatně přečteno</button>`}</div>
+    <details><summary>Proč?</summary>${esc(whyText(e))}</details></div>`;
+}
+function rejectedList(c){
+  const fb = rec(c.id).fb || {};
+  const rej = c.evidence.filter(e => ["notcomp","misread"].includes(fbOf(c, e)));
+  if (!rej.length) return "";
+  const why = {notcomp:"není komplikace", misread:"špatně přečteno"};
+  return `<div class="rejected"><h3>Vyřazené údaje (${rej.length})</h3>${rej.map(e => ownFb(c, e)
+    ? `<div class="rej"><span><s>${esc(e.quote.slice(0, 90))}</s> (${why[fb[evId(e)].v]})</span><button class="fb" data-fb="undo" data-ev="${esc(evId(e))}">Vrátit</button></div>`
+    : `<div class="rej"><span><s>${esc(e.quote.slice(0, 90))}</s> (${why[fbOf(c, e)]}, podle schváleného slovníku)</span></div>`).join("")}</div>`;
+}
+
+function renderDocs(c){
+  const sel = document.getElementById("docSel");
+  const docs = c.docs.filter(d => d.day == null || d.day >= c.admit);
+  sel.innerHTML = docs.map(d => `<option value="${d.id}">${d.day != null ? D(d.day) : ""} ${d.time || ""}  ${esc(d.label)}</option>`).join("");
+  if (!docSel){
+    const first = c.evidence.find(e => e.kind === "treatment") || c.evidence[0];
+    docSel = first ? first.doc : (docs.find(d => d.type === "INP.ZaverecnaZprava") || docs[0] || {}).id;
+    if (first) hl = {doc: first.doc, s: first.start, e: first.end};
+  }
+  sel.value = docSel; showDoc(c);
+}
+function showDoc(c){
+  const d = c.docs.find(x => x.id === docSel), box = document.getElementById("docText");
+  if (!d){ box.innerHTML = `<p class="empty">Dokument není k dispozici.</p>`; return; }
+  const marks = activeEvidence(c).filter(e => e.doc === d.id && e.kind === "treatment").map(e => [e.start, e.end, null, isModel(e) ? "mm" : e.source === "lékař" ? "dm" : ""]);
+  if (hl && hl.doc === d.id) marks.push([hl.s, hl.e, "focus"]);
+  marks.sort((a, b) => a[0] - b[0]);
+  let out = "", pos = 0;
+  for (const [s, e, f, m] of marks){
+    if (s < pos) continue;
+    out += esc(d.text.slice(pos, s)) + `<mark${f ? ' id="focusMark"' : ""}${m ? ` class="${m}"` : ""}>${esc(d.text.slice(s, e))}</mark>`; pos = e;
+  }
+  out += esc(d.text.slice(pos));
+  box.innerHTML = out;
+  const fm = document.getElementById("focusMark");
+  if (fm) fm.scrollIntoView({block:"center", behavior:"smooth"});
+}
+
+function renderSide(c, full){
+  const sim = document.getElementById("simBox");
+  if (!c.similar || !c.similar.length){
+    sim.innerHTML = `<h3>Podobné případy z registru</h3><p>Pro případ bez nálezu se podobné případy nezobrazují.</p>`;
+  } else {
+    const low = c.similar[0].sim < 0.5;
+    sim.innerHTML = `<h3>Podobné případy z registru</h3>
+      <p>${low ? "Žádný dřívější případ není výrazně podobný. Posuďte případ zvlášť pečlivě." : "Takto byly ohodnoceny nejpodobnější dřívější případy."}</p>
+      ${c.similar.map(s => `<div class="sim">${s.grade != null ? pill(s.grade) : ""}<span>${esc(s.text || "")}</span><button data-open="${s.id}" title="Otevřít ${s.id}">${s.id}</button></div>`).join("")}`;
+  }
+  const mb = document.getElementById("modelBox");
+  const rk = new Set(c.evidence.filter(e => e.kind === "treatment").map(e => e.doc + ":" + e.start + ":" + e.step));
+  const extra = (c.ml || []).filter(m => !rk.has(m.doc + ":" + m.start + ":" + m.step));
+  mb.innerHTML = `<h3>Druhý názor modelu</h3>` + (extra.length
+    ? `<p>Model našel ${extra.length} větu o léčbě, kterou pravidla nezachytila. Zkontrolujte ji.</p><div class="ev">${extra.slice(0,3).map(e => evChip(c, e)).join("")}</div>`
+    : `<p>Naučený model čte stejnou dokumentaci nezávisle na pravidlech. U tohoto případu nenašel žádnou další léčbu, oba přístupy se shodují.</p>`);
+}
+
+/* ---------- timeline (SVG) */
+function renderTimeline(c, r){
+  const host = document.getElementById("tl");
+  const W = Math.max(640, host.clientWidth - 32), lanes = [["Oddělení",28],["CRP",58],["Co se stalo",34],["Léčba",34]];
+  const left = 104, right = 16, top = 22, H = top + lanes.reduce((a, l) => a + l[1] + 10, 0) + 8;
+  const d0 = c.admit, d1 = c.last, X = d => left + (d - d0) / Math.max(1, d1 - d0) * (W - left - right);
+  let y = top, svg = "";
+  const laneY = {};
+  for (const [name, h] of lanes){ laneY[name] = [y, h]; svg += `<text x="0" y="${y + h/2 + 4}" font-size="12.5" fill="var(--muted)">${name}</text><line x1="${left}" x2="${W-right}" y1="${y+h}" y2="${y+h}" stroke="var(--line)"/>`; y += h + 10; }
+  // day ticks
+  const step = (d1 - d0) > 24 ? 4 : 2;
+  for (let d = d0; d <= d1; d++){ if ((d - d0) % step === 0 || d === 0) svg += `<text x="${X(d)}" y="12" text-anchor="middle" font-size="11.5" fill="${d === 0 ? "var(--ink)" : "var(--muted)"}" font-weight="${d === 0 ? 700 : 400}">${D(d)}</text>`; }
+  svg += `<line x1="${X(0)}" x2="${X(0)}" y1="${top-4}" y2="${y-6}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X(0)+4}" y="${top+10}" font-size="11" fill="var(--ink)">operace</text>`;
+  // ward bands
+  const [wy, wh] = laneY["Oddělení"];
+  const series = c.series || [];
+  series.forEach((s, i) => {
+    const nx = i + 1 < series.length ? series[i+1].day : s.day + 1;
+    const w = (s.ward || "").toUpperCase();
+    const col = w.includes("ORIM") || w.includes("ARO") ? "#3B5E59" : w.includes("JIP") ? "#8FB3AC" : "#DCE6E3";
+    svg += `<rect x="${X(s.day)}" y="${wy+4}" width="${Math.max(2, X(nx) - X(s.day) - 1)}" height="${wh-8}" rx="3" fill="${col}"><title>${D(s.day)}: ${esc(s.ward || "")}</title></rect>`;
+  });
+  // CRP + temperature
+  const [cy, ch] = laneY["CRP"];
+  const crp = series.filter(s => s.crp != null), maxC = Math.max(150, ...crp.map(s => s.crp));
+  if (crp.length > 1) svg += `<polyline fill="none" stroke="#2C7A74" stroke-width="2" points="${crp.map(s => `${X(s.day)},${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}`).join(" ")}"/>`;
+  crp.forEach(s => svg += `<circle cx="${X(s.day)}" cy="${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}" r="3" fill="#2C7A74"><title>${D(s.day)}: CRP ${s.crp}</title></circle>`);
+  series.filter(s => s.temp && s.temp !== "afebrilní").forEach(s => svg += `<rect x="${X(s.day)-4}" y="${cy+2}" width="8" height="5" rx="2" fill="var(--amber)"><title>${D(s.day)}: ${s.temp}</title></rect>`);
+  // findings
+  const [fy, fh] = laneY["Co se stalo"];
+  const seenF = new Set();
+  c.evidence.filter(e => e.kind === "finding").forEach(e => {
+    const k = e.rule + e.day; if (seenF.has(k)) return; seenF.add(k);
+    const off = replayDay != null && e.day > replayDay;
+    svg += `<circle class="tlm" data-doc="${e.doc}" data-s="${e.start}" data-e="${e.end}" cx="${X(e.day)}" cy="${fy + fh/2}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="1.5" opacity="${off ? .2 : 1}" style="cursor:pointer"><title>${D(e.day)}: ${esc(e.label)}</title></circle>`;
+  });
+  // treatments
+  const [ty, th] = laneY["Léčba"];
+  const perDay = new Map();
+  c.evidence.filter(e => e.kind === "treatment" && STEP_GRADE(e.step)).forEach(e => {
+    const g = STEP_GRADE(e.step), cur = perDay.get(e.day);
+    if (!cur || SEV(g) > SEV(cur.g)) perDay.set(e.day, {g, e});
+  });
+  perDay.forEach(({g, e}, day) => {
+    const off = replayDay != null && day > replayDay, x = X(day), yy = ty + th/2;
+    svg += `<path class="tlm" data-doc="${e.doc}" data-s="${e.start}" data-e="${e.end}" d="M${x} ${yy-8}L${x+8} ${yy}L${x} ${yy+8}L${x-8} ${yy}Z" fill="${COLOR(g)}" stroke="#fff" stroke-width="1" opacity="${off ? .2 : 1}" style="cursor:pointer"><title>${D(day)}: ${esc(e.label)} (stupeň ${g})</title></path>`;
+  });
+  if (replayDay != null) svg += `<line x1="${X(replayDay)}" x2="${X(replayDay)}" y1="${top-4}" y2="${y-6}" stroke="var(--teal)" stroke-width="2"/>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Časová osa hospitalizace ${c.id}">${svg}</svg>`;
+}
+
+/* ---------- events */
+let playTimer = null;
+function bindCase(c, full){
+  const main = document.getElementById("main");
+  main.onclick = ev => {
+    const t = ev.target.closest("button, .tlm");
+    if (!t) return;
+    if (t.dataset.fb){
+      const R = rec(c.id); R.fb = R.fb || {};
+      const e = c.evidence.find(x => evId(x) === t.dataset.ev);
+      if (t.dataset.fb === "undo") delete R.fb[t.dataset.ev];
+      else R.fb[t.dataset.ev] = {v: t.dataset.fb, source: e.source || "pravidla", step: e.step, label: e.label,
+                                 text: (e.source || "pravidla") === "pravidla" ? (e.match || e.quote) : e.quote, quote: e.quote, ts: new Date().toISOString()};
+      store.set(DB);
+      teach({quote: e.quote, step: e.step, verdict: t.dataset.fb, case: c.id, source: e.source || "pravidla"});
+      const same = CASES.filter(x => x.evidence.some(y => norm(y.quote) === norm(e.quote))).length;
+      const where = SERVER ? `Uloženo do znalostí systému, platí pro ${same} ${plural(same, "případ", "případy", "případů")} s touto větou.` : "Uloženo v tomto prohlížeči.";
+      toast(t.dataset.fb === "ok" ? `Věta potvrzena. ${where}` : t.dataset.fb === "undo" ? "Rozhodnutí vráceno." : `Věta vyřazena, stupeň přepočítán. ${where}`);
+      bumpSaved(); renderCase(); renderQueue(); return;
+    }
+    if (t.dataset.doc){ docSel = t.dataset.doc; hl = {doc: t.dataset.doc, s: +t.dataset.s, e: +t.dataset.e}; document.getElementById("docSel").value = docSel; showDoc(c); return; }
+    if (t.dataset.fact){
+      const R = rec(c.id), auto = factsFrom(c.evidence)[t.dataset.fact].value;
+      const v = t.dataset.val === "null" ? null : t.dataset.val === "true";
+      if (v === auto) delete R.overrides[t.dataset.fact]; else R.overrides[t.dataset.fact] = v;
+      store.set(DB); renderCase(); renderQueue(); return;
+    }
+    if (t.dataset.more){
+      const F = evaluate(c).facts[t.dataset.more];
+      t.parentElement.innerHTML = F.ev.slice().sort((a,b) => a.day - b.day).map(e => evChip(c, e)).join(""); return;
+    }
+    if (t.dataset.open){ openCase(t.dataset.open); return; }
+  };
+  document.getElementById("docSel").onchange = e => { docSel = e.target.value; hl = null; showDoc(c); };
+  const slider = document.getElementById("replay"), out = document.getElementById("replayOut");
+  slider.oninput = () => { const d = +slider.value; replayDay = d >= c.last ? null : d; renderReplay(c); };
+  document.getElementById("playBtn").onclick = () => {
+    if (playTimer){ clearInterval(playTimer); playTimer = null; return; }
+    let d = c.admit; replayDay = d; renderReplay(c);
+    playTimer = setInterval(() => { d++; if (d >= c.last){ clearInterval(playTimer); playTimer = null; replayDay = null; renderCase(); return; } replayDay = d; renderReplay(c); }, 450);
+  };
+  const cb = document.getElementById("confirmBtn"), box = document.getElementById("correctBox");
+  if (cb) cb.onclick = () => {
+    const R = rec(c.id);
+    if (Object.keys(R.overrides).length){ box.classList.add("show"); document.getElementById("reason").focus(); return; }
+    Object.assign(R, {status:"confirmed", grade: full.grade, ts: new Date().toISOString()}); store.set(DB);
+    saveDecision(c); afterDecision(c, `${c.id}: stupeň ${full.grade} potvrzen`);
+  };
+  const ro = document.getElementById("reopenBtn");
+  if (ro) ro.onclick = () => { const R = rec(c.id); R.status = "todo"; delete R.grade; delete R.reason; store.set(DB); saveDecision(c);
+    renderCase(); renderQueue(); toast(`${c.id} je zase ke kontrole.`); };
+  const rb = document.getElementById("resetBtn");
+  if (rb) rb.onclick = () => { rec(c.id).overrides = {}; rec(c.id).status = "todo"; store.set(DB); renderCase(); renderQueue(); };
+  document.getElementById("cancelCorrect").onclick = () => box.classList.remove("show");
+  document.getElementById("saveCorrect").onclick = () => {
+    const reason = document.getElementById("reason").value;
+    if (!reason){ toast("Vyberte důvod opravy."); return; }
+    Object.assign(rec(c.id), {status:"corrected", grade: full.grade, reason, note: document.getElementById("note").value, ts: new Date().toISOString()});
+    store.set(DB); saveDecision(c); afterDecision(c, `${c.id}: oprava na ${full.grade} uložena`);
+  };
+}
+function renderReplay(c){
+  const r = evaluate(c, replayDay);
+  renderTimeline(c, r); renderStairs(c, r);
+  const big = document.querySelector(".verdict .big"), txt = document.querySelector(".verdict .txt b");
+  big.textContent = r.grade; big.style.background = COLOR(r.grade); big.style.color = LIGHT.has(r.grade) ? "var(--ink)" : "#fff";
+  txt.textContent = replayDay != null ? `Stav ke dni ${D(replayDay)}: ${r.grade === "0" ? "bez komplikace" : "stupeň " + r.grade}` : "Celá hospitalizace";
+  document.getElementById("replayOut").textContent = replayDay != null ? `Den ${D(replayDay)}` : "Celá hospitalizace";
+  document.getElementById("replay").value = replayDay ?? c.last;
+  const cbtn = document.getElementById("confirmBtn"); if (cbtn) cbtn.disabled = replayDay != null;
+}
+function nextCase(c){
+  renderQueue();
+  const list = queueList(); const nx = list.find(x => x.id !== c.id);
+  if (nx) openCase(nx.id); else renderCase();
+}
+function toast(msg, action){
+  const t = document.getElementById("toast");
+  t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ""}`;
+  if (action) t.querySelector("button").onclick = () => { t.classList.remove("show"); action.fn(); };
+  t.classList.toggle("act", !!action); t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), action ? 6000 : 3200);
+}
+const when = ts => { if (!ts) return ""; const d = new Date(ts), now = new Date();
+  const hm = d.toLocaleTimeString("cs-CZ", {hour: "2-digit", minute: "2-digit"});
+  return d.toDateString() === now.toDateString() ? `dnes ${hm}` : `${d.getDate()}. ${d.getMonth() + 1}. ${hm}`; };
+async function saveDecision(c){
+  bumpSaved();
+  if (!SERVER) return;
+  const R = rec(c.id);
+  try { await fetch("/api/decision", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({case: c.id, status: R.status || "todo", grade: R.grade, system_grade: (META.get(c.id) || {}).autoGrade,
+      reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts})}); }
+  catch(e){ toast("Nepodařilo se zapsat do registru na serveru. Rozhodnutí zůstává uložené v prohlížeči."); }
+}
+function afterDecision(c, msg){
+  const left = CASES.filter(x => statusOf(x) === "todo").length;
+  toast(`${msg} → přesunuto do Hotovo. Zbývá ${left} ke kontrole.`, {label: "Zpět k případu", fn: () => { navC.onclick(); filter = "all";
+    document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all")); openCase(c.id); }});
+  nextCase(c);
+}
+/* what has been saved: one line in the header, the full list in Přehled */
+function savedCounts(){
+  const cases = CASES.filter(c => statusOf(c) !== "todo").length;
+  let sent = Object.keys(DB.__batch || {}).length;
+  for (const id in DB) if (!id.startsWith("__")) sent += Object.keys((DB[id] || {}).fb || {}).length;
+  sent += CASES.reduce((a, c) => a + c.evidence.filter(e => e.source === "lékař" && e.label === "Doplněno lékařem").length, 0);
+  return {cases, sent};
+}
+function bumpSavedQuiet(){ const el = document.getElementById("saveState"); if (!el) return; const f = el.classList.contains("flash"); bumpSaved(); if (!f) el.classList.remove("flash"); }
+function bumpSaved(){
+  const el = document.getElementById("saveState"); if (!el) return;
+  const k = savedCounts();
+  el.innerHTML = `<span class="tick" aria-hidden="true">✓</span><span><b>${k.cases ? `${k.cases} ${plural(k.cases, "případ potvrzen", "případy potvrzeny", "případů potvrzeno")}` : "Zatím nic nepotvrzeno"}</b>${k.sent ? ` · ${k.sent} ${plural(k.sent, "věta", "věty", "vět")}` : ""}</span>`;
+  el.title = SERVER ? "Uloženo na tomto počítači: registry.csv a knowledge.json. Klikněte pro historii." : "Uloženo v tomto prohlížeči. Klikněte pro historii.";
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+/* ---------- overview */
+function renderOverview(){
+  const res = CASES.map(c => ({c, r: evaluate(c), st: statusOf(c)}));
+  const n = res.length, counts = {}; GRADES.forEach(g => counts[g] = 0); res.forEach(x => counts[x.r.grade]++);
+  const done = res.filter(x => x.st !== "todo").length, corrected = res.filter(x => x.st === "corrected").length;
+  const unsure = res.filter(x => x.r.unsure).length;
+  const withReg = res.filter(x => x.c.registry);
+  const agree = withReg.filter(x => x.c.registry.grade === x.r.grade).length;
+  const leads = res.map(x => META.get(x.c.id).flag != null ? x.c.last - META.get(x.c.id).flag : null).filter(v => v != null).sort((a,b)=>a-b);
+  const med = leads.length ? leads[Math.floor(leads.length/2)] : null;
+  const major = res.filter(x => SEV(x.r.grade) >= SEV("IIIa")).length;
+  const reasons = {}; res.filter(x => x.st === "corrected").forEach(x => { const k = rec(x.c.id).reason || "bez důvodu"; reasons[k] = (reasons[k] || 0) + 1; });
+  const byFact = {}; res.forEach(x => Object.keys(rec(x.c.id).overrides).forEach(k => byFact[k] = (byFact[k] || 0) + 1));
+  const factName = {death:"Úmrtí",organ_failure:"Selhání orgánu",multi_organ:"Víc orgánů",procedure:"Zákrok",ga:"Celková anestezie",drugs:"Léčba nad rámec stupně I",deviation:"Odchylka od průběhu"};
+  document.getElementById("viewOverview").innerHTML = `
+    <h1>Přehled</h1>
+    <p class="lead">${(() => { const up = CASES.filter(c => c.origin === "upload").length, dm = n - up;
+      return up && dm ? `${n} hospitalizací: ${up} nahraných a ${dm} ukázkových.` : up ? `${up} ${plural(up, "nahraná hospitalizace", "nahrané hospitalizace", "nahraných hospitalizací")}.` : `${n} ukázkových hospitalizací.`; })()} Čísla se mění s každým potvrzením a opravou lékaře.</p>
+    <div class="kpis">
+      <div class="panel kpi"><b>${done} z ${n}</b><span>případů zkontrolováno lékařem</span></div>
+      <div class="panel kpi"><b>${major}</b><span>závažných komplikací (stupeň IIIa a výš)</span></div>
+      <div class="panel kpi"><b>${unsure}</b><span>případů, kde systém žádá doplnění údaje</span></div>
+      <div class="panel kpi"><b>${med != null ? med + " dní" : "–"}</b><span>medián: o kolik dřív systém upozornil než propouštěcí zpráva</span></div>
+    </div>
+    ${learnHTML()}
+    ${historyHTML()}
+    <section id="batch"><h2>Věty k ověření</h2>
+      <div class="panel box">${batchHTML(pendingSentences())}</div>
+    </section>
+    <section><h2>Rozložení stupňů</h2>
+      <div class="panel dist"><div class="distbar">${GRADES.filter(g => counts[g]).map(g => `<div style="flex:${counts[g]};background:${COLOR(g)};color:${LIGHT.has(g) ? "var(--ink)" : "#fff"}" title="${g}: ${counts[g]}">${counts[g] / n > .035 ? g : ""}</div>`).join("")}</div>
+      <div class="distlab">${GRADES.map(g => `<span>${pill(g)} ${counts[g]} (${(100 * counts[g] / n).toFixed(1).replace(".", ",")} %)</span>`).join("")}</div></div>
+    </section>
+    <section class="two" style="grid-template-columns:1fr 1fr">
+      <div><h2>Co lékaři opravují nejčastěji</h2><div class="panel box">${Object.keys(byFact).length ? `<table class="t"><tr><th>Fakt</th><th class="num">Oprav</th></tr>${Object.entries(byFact).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${factName[k]}</td><td class="num">${v}</td></tr>`).join("")}</table>` : `<p>Zatím žádné opravy. Opravené fakty se tu objeví a poslouží k vylepšení pravidel.</p>`}
+        ${corrected ? `<table class="t" style="margin-top:12px"><tr><th>Důvod opravy</th><th class="num">Počet</th></tr>${Object.entries(reasons).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="num">${v}</td></tr>`).join("")}</table>` : ""}</div></div>
+      <div><h2>Shoda s registrem (validace)</h2><div class="panel box">${withReg.length ? `<p>Systém se shoduje s expertním hodnocením v <b>${agree} z ${withReg.length}</b> případů (${(100*agree/withReg.length).toFixed(1).replace(".", ",")} %).</p>
+        <p>Systém byl vyvíjen na syntetických datech FN Brno. Na nových datech a jiném stylu zápisu může být shoda nižší, proto vždy rozhoduje lékař.</p>` : `<p>Pro tato data není k dispozici expertní hodnocení.</p>`}</div></div>
+    </section>
+    <section><h2>Návrhy na úpravu slovníku</h2>
+      <div class="panel box">${lexiconHTML()}</div>
+    </section>`;
+}
+function lexiconProposals(){
+  const agg = new Map();
+  for (const id in DB){
+    if (id.startsWith("__")) continue;
+    for (const [evid, f] of Object.entries((DB[id] || {}).fb || {})){
+      let kind = null;
+      if (f.v === "notcomp") kind = "Přidat výjimku: není komplikace";
+      else if (f.v === "misread") kind = "Opravit pravidlo: špatně přečteno";
+      else if (f.v === "ok" && f.source !== "pravidla") kind = "Přidat do slovníku: nový výraz";
+      if (!kind) continue;
+      const key = kind + "|" + f.step + "|" + f.text;
+      const cur = agg.get(key) || {kind, step: f.step, text: f.text, n: 0, cases: new Set(), quotes: new Set()};
+      cur.n++; cur.cases.add(id); cur.quotes.add(f.quote || f.text); agg.set(key, cur);
+    }
+  }
+  return [...agg.entries()].map(([key, v]) => Object.assign(v, {key})).sort((a, b) => b.n - a.n);
+}
+const STEP_CZ = st => st === "V" ? "úmrtí (V)" : st.startsWith("IV") ? `orgánová podpora${st.includes(":") && st !== "IV:MODS" ? ", " + st.split(":")[1] : ""} (IV)`
+  : st === "III:CA" ? "zákrok v celkové anestezii (IIIb)" : st === "III:LA" ? "zákrok bez celkové anestezie (IIIa)" : st.startsWith("III") ? "zákrok (III)"
+  : st === "II" ? "léčba nad rámec stupně I (II)" : st === "I" ? "základní opatření (I)" : st;
+function pendingSentences(){
+  // decisive sentences that only a model found, grouped: the doctor verifies each sentence once for all cases
+  const m = new Map();
+  for (const c of CASES){
+    if (statusOf(c) !== "todo") continue;
+    const r = evaluate(c);
+    for (const k of r.modelOnly) for (const e of r.facts[k].ev){
+      const key = e.step + "|" + norm(e.quote);
+      const cur = m.get(key) || {key, step: e.step, ev: e, cases: new Set()};
+      cur.cases.add(c.id); m.set(key, cur);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.cases.size - a.cases.size);
+}
+function batchHTML(list){
+  const done = Object.values(DB.__batch || {});
+  if (!list.length) return `<p>Žádná věta nečeká na ověření. ${done.length ? `Lékař už ověřil ${done.length} ${done.length === 1 ? "větu" : done.length < 5 ? "věty" : "vět"}, rozhodnutí platí pro všechny případy.` : ""}</p>`;
+  const nCases = new Set(list.flatMap(p => [...p.cases])).size;
+  return `<p>${nCases} ${nCases === 1 ? "případ závisí" : nCases < 5 ? "případy závisí" : "případů závisí"} na ${list.length} ${list.length === 1 ? "větě" : "větách"}, které našel jen model. Ověřte každou větu jednou, rozhodnutí se použije ve všech případech se stejnou větou.</p>
+    <table class="t"><tr><th>Věta</th><th>Model ji čte jako</th><th class="num">Případů</th><th></th></tr>
+    ${list.slice(0, 40).map(p => `<tr><td>${esc(p.ev.quote.slice(0, 140))}<details><summary>Proč?</summary>${esc(whyText(p.ev))}</details></td><td>${esc(STEP_CZ(p.step))}</td><td class="num">${p.cases.size}</td>
+      <td class="bact"><button class="fb" data-batch="ok" data-key="${esc(p.key)}">Správně</button><button class="fb" data-batch="notcomp" data-key="${esc(p.key)}">Není komplikace</button><button class="fb" data-batch="misread" data-key="${esc(p.key)}">Špatně přečteno</button></td></tr>`).join("")}</table>`;
+}
+function lexiconHTML(){
+  const list = lexiconProposals(), ok = (DB.__lex || {});
+  if (!list.length) return `<p>Zatím žádné návrhy. Když lékař u údaje zvolí Správně, Není komplikace nebo Špatně přečteno, objeví se tu návrh změny slovníku. Slovník se mění až po schválení.</p>`;
+  return `<p>Změny pravidel navržené z hodnocení lékařů. Do slovníku se dostanou jen po schválení odpovědným lékařem.</p>
+    <table class="t"><tr><th>Návrh</th><th>Výraz nebo věta</th><th class="num">Případů</th><th></th></tr>
+    ${list.map(p => `<tr><td>${esc(p.kind)}</td><td>${esc(p.text.slice(0, 110))}</td><td class="num">${p.cases.size}</td>
+      <td>${ok[p.key] ? "Schváleno" : `<button class="btn" data-approve="${esc(p.key)}">Schválit</button>`}</td></tr>`).join("")}</table>
+    <p style="margin-top:10px"><button class="btn" id="lexExport">Zkopírovat schválené změny (JSON)</button></p>`;
+}
+
+/* ---------- export */
+function exportCSV(){
+  const rows = [["pseudonym","navrh_systemu","stupen","stav","duvod_opravy","poznamka","opravene_fakty","cas"]];
+  for (const c of CASES){
+    const R = rec(c.id), r = evaluate(c);
+    rows.push([c.id, META.get(c.id).autoGrade, r.grade, STATUS_TXT[statusOf(c)], R.reason || "", R.note || "", Object.entries(R.overrides).map(([k,v]) => k + "=" + v).join(" "), R.ts || ""]);
+  }
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "clavi_registr.csv";
+  try { a.click(); } catch(e){}
+  try {
+    navigator.clipboard.writeText(csv).then(() => toast("Export stažen a zkopírován do schránky."), () => toast("Export do registru stažen."));
+  } catch(e){ toast("Export do registru stažen."); }
+}
+
+/* ---------- wiring */
+document.getElementById("filters").onclick = e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f; document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderQueue();
+};
+document.getElementById("search").oninput = e => { query = e.target.value; renderQueue(); };
+document.getElementById("queue").onclick = e => {
+  if (e.target.closest("#batchGo")){ navO.onclick(); document.getElementById("batch").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+  const b = e.target.closest(".qi"); if (b) openCase(b.dataset.id);
+};
+document.getElementById("exportBtn").onclick = exportCSV;
+document.getElementById("uploadBtn").onclick = () => document.getElementById("uploadFile").click();
+document.getElementById("pickBtn").onclick = e => { e.stopPropagation(); document.getElementById("uploadFile").click(); };
+document.getElementById("drop").onclick = () => document.getElementById("uploadFile").click();
+document.getElementById("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); document.getElementById("uploadFile").click(); } };
+document.getElementById("uploadFile").onchange = e => { const f = [...e.target.files]; e.target.value = ""; uploadFiles(f); };
+document.getElementById("demoBtn").onclick = () => loadDemo().then(() => { if (CASES.length) showView("overview"); });
+let dragDepth = 0;
+window.addEventListener("dragenter", e => { if (![...(e.dataTransfer.types || [])].includes("Files")) return; e.preventDefault(); dragDepth++;
+  if (startVisible()) document.getElementById("drop").classList.add("over"); else document.getElementById("dropOverlay").classList.remove("hidden"); });
+window.addEventListener("dragover", e => { if ([...(e.dataTransfer.types || [])].includes("Files")) e.preventDefault(); });
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0){ dragDepth = 0; document.getElementById("drop").classList.remove("over"); document.getElementById("dropOverlay").classList.add("hidden"); } });
+window.addEventListener("drop", e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); dragDepth = 0;
+  document.getElementById("drop").classList.remove("over"); document.getElementById("dropOverlay").classList.add("hidden"); uploadFiles([...e.dataTransfer.files]); });
+
+const startVisible = () => !document.getElementById("viewStart").classList.contains("hidden");
+const plural = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4) ? few : many;
+let busy = false;
+async function uploadFiles(files){
+  files = files.filter(f => /\.xml$/i.test(f.name) || f.type.includes("xml"));
+  if (!files.length){ toast("Vyberte soubory XML s hospitalizací."); return; }
+  if (!SERVER){ toast("Nahrávání potřebuje lokální server: spusťte py serve.py a otevřete http://localhost:8765"); return; }
+  if (busy){ toast("Počkejte prosím, předchozí soubory se ještě zpracovávají."); return; }
+  busy = true;
+  const st = {total: files.length, done: [], errors: [], t0: Date.now()};
+  const inStart = startVisible();
+  const draw = () => {
+    const n = st.done.length + st.errors.length, left = st.total - n, per = n ? (Date.now() - st.t0) / n : 0;
+    const eta = left && n ? Math.max(1, Math.round(per * left / 1000)) : null;
+    const html = `<p class="prog-title">${left ? `Zpracovávám ${n + 1} z ${st.total}` : `Hotovo: ${st.done.length} ${plural(st.done.length, "hospitalizace", "hospitalizace", "hospitalizací")}`}</p>
+      <div class="prog-bar" aria-hidden="true">${st.done.map(c => `<i style="background:${COLOR(evaluate(c).grade)}" title="${esc(c.id)}: ${evaluate(c).grade}"></i>`).join("")}${st.errors.map(() => `<i style="background:#9B2C2C"></i>`).join("")}${Array(left).fill('<i class="wait"></i>').join("")}</div>
+      <div class="prog-meta"><span>${left ? "Barva dílku = navržený stupeň" : "Otevírám přehled"}</span><span>${eta ? `zbývá asi ${eta < 60 ? eta + " s" : Math.round(eta / 60) + " min"}` : ""}</span></div>
+      ${st.errors.length ? `<p class="prog-err">${st.errors.length} ${plural(st.errors.length, "soubor nešlo", "soubory nešlo", "souborů nešlo")} přečíst: ${esc(st.errors.slice(0, 3).join(", "))}</p>` : ""}`;
+    if (inStart) document.getElementById("dropBody").innerHTML = html;
+    else { const fp = document.getElementById("floatProgress"); fp.innerHTML = html; fp.classList.remove("hidden"); }
+  };
+  draw();
+  for (const f of files){
+    try {
+      const res = await fetch("/api/analyse", {method: "POST", headers: {"Content-Type": "application/xml", "X-Filename": encodeURIComponent(f.name)}, body: await f.arrayBuffer()});
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || res.status);
+      let id = out.id, k = 2; while (CASES.some(x => x.id === id)) id = `${out.id}-${k++}`;
+      Object.assign(out, {id, origin: "upload", similar: out.similar || [], ml: out.ml || []});
+      addCases([out]); st.done.push(out);
+    } catch(err){ st.errors.push(f.name); }
+    draw();
+  }
+  busy = false;
+  setTimeout(() => {
+    document.getElementById("floatProgress").classList.add("hidden");
+    resetDrop();
+    if (st.done.length){
+      const major = st.done.filter(c => SEV(evaluate(c).grade) >= SEV("IIIa")).length, uns = st.done.filter(c => evaluate(c).unsure).length;
+      lastBatch = st.done.map(c => c.id);
+      showView("overview");
+      toast(`Zpracováno ${st.done.length}: ${major} ${plural(major, "závažná komplikace", "závažné komplikace", "závažných komplikací")}, ${uns} ke kontrole s nejistotou.`);
+    }
+  }, 900);
+}
+function resetDrop(){
+  document.getElementById("dropBody").innerHTML = `<p class="drop-title">Přetáhněte sem XML soubory</p><p class="drop-sub">jeden soubor nebo celou várku z nemocničního systému</p><button class="btn primary" id="pickBtn" type="button">Vybrat soubory</button>`;
+  document.getElementById("pickBtn").onclick = e => { e.stopPropagation(); document.getElementById("uploadFile").click(); };
+}
+let lastBatch = [];
+
+/* ---------- learning from doctors (server mode) */
+let knowledgeDirty = false, lastChanges = null;
+async function teach(fb){
+  if (!SERVER || !fb.quote) return;
+  try {
+    const res = await fetch("/api/feedback", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(fb)});
+    const out = await res.json();
+    if (res.ok && CONFIG){ CONFIG.knowledge = out.knowledge; if (out.changed) knowledgeDirty = true; }
+  } catch(e){ /* the decision stays saved in this browser */ }
+}
+function historyHTML(){
+  const rows = [];
+  for (const c of CASES){
+    const R = rec(c.id);
+    if (R.status && R.status !== "todo") rows.push({ts: R.ts, id: c.id, what: R.status === "corrected" ? `Stupeň opraven na ${R.grade}${R.reason ? ` (${R.reason})` : ""}` : `Stupeň ${R.grade} potvrzen`, where: SERVER ? "registry.csv" : "prohlížeč"});
+    for (const [k, f] of Object.entries(R.fb || {})) rows.push({ts: f.ts, id: c.id, what: `${{ok: "Věta potvrzena", notcomp: "Není komplikace", misread: "Špatně přečteno"}[f.v] || f.v}: „${(f.quote || f.text || "").slice(0, 70)}“`, where: SERVER ? "knowledge.json" : "prohlížeč"});
+    for (const e of c.evidence) if (e.label === "Doplněno lékařem") rows.push({ts: e.verified_ts, id: c.id, what: `Doplněn doklad (${STEP_CZ(e.step)}): „${e.quote.slice(0, 60)}“`, where: SERVER ? "knowledge.json" : "prohlížeč"});
+  }
+  for (const b of Object.values(DB.__batch || {})) rows.push({ts: b.ts, id: `${b.cases} ${plural(b.cases, "případ", "případy", "případů")}`, what: `Hromadně: „${b.quote.slice(0, 70)}“`, where: SERVER ? "knowledge.json" : "prohlížeč"});
+  rows.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  return `<section id="history"><h2>Historie rozhodnutí</h2><div class="panel box">${rows.length
+    ? `<p>${SERVER ? "Vše je uložené na tomto počítači: potvrzené stupně v souboru registry.csv (to je export do registru), rozhodnutí o větách v knowledge.json. Nic se neodesílá mimo nemocnici." : "Rozhodnutí jsou uložená v tomto prohlížeči. Pro sdílené uložení spusťte Clavi přes lokální server."}</p>
+       <table class="t"><tr><th>Kdy</th><th>Případ</th><th>Rozhodnutí</th><th>Uloženo</th></tr>${rows.slice(0, 60).map(x => `<tr><td>${esc(when(x.ts))}</td><td>${CASES.some(c => c.id === x.id) ? `<button class="linkbtn" data-open-case="${esc(x.id)}">${esc(x.id)}</button>` : esc(x.id)}</td><td>${esc(x.what)}</td><td>${esc(x.where)}</td></tr>`).join("")}</table>`
+    : `<p>Zatím žádné rozhodnutí. Potvrzené stupně a ověřené věty se objeví tady i s tím, kam se uložily.</p>`}</div></section>`;
+}
+function learnHTML(){
+  if (!SERVER || !CONFIG) return "";
+  const k = CONFIG.knowledge || {total: 0, ok: 0, notcomp: 0, misread: 0};
+  const re = CASES.filter(c => c.origin === "upload" || (c.origin === "demo" && CONFIG.demo)).length;
+  const changes = lastChanges ? (lastChanges.length
+      ? `<div class="changes"><p>Změnil se stupeň u ${lastChanges.length} ${plural(lastChanges.length, "případu", "případů", "případů")}:</p>
+         <table class="t"><tr><th>Případ</th><th>Dřív</th><th>Teď</th><th></th></tr>${lastChanges.map(x => `<tr><td>${esc(x.id)}</td><td>${pill(x.before)}</td><td>${pill(x.after)}</td><td><button class="btn" data-open-case="${esc(x.id)}">Otevřít</button></td></tr>`).join("")}</table></div>`
+      : `<p class="changes">Přepočítáno. Nové znalosti nezměnily žádný stupeň.</p>`) : "";
+  return `<section><h2>Co se systém naučil od lékařů</h2><div class="panel box">
+    <div class="learn"><div>
+      <div class="facts"><div><b class="big">${k.ok}</b><span>${plural(k.ok, "věta ověřena jako léčba", "věty ověřeny jako léčba", "vět ověřeno jako léčba")}</span></div>
+        <div><b class="big">${k.notcomp + k.misread}</b><span>${plural(k.notcomp + k.misread, "věta vyřazena", "věty vyřazeny", "vět vyřazeno")}</span></div></div>
+      <p style="margin:10px 0 0;color:var(--muted)">Každé rozhodnutí lékaře se hned uloží a nové hospitalizace se hodnotí s ním: stejná věta platí všude, podobné věty pozná model podle významu. Pravidla slovníku se mění až po schválení níže.</p></div>
+      ${re ? `<button class="btn ${knowledgeDirty ? "primary" : ""}" id="relearnBtn">Přepočítat ${re} ${plural(re, "případ", "případy", "případů")} s novými znalostmi</button>` : ""}
+    </div>${changes}</div></section>`;
+}
+async function reanalyseAll(){
+  const list = CASES.filter(c => c.origin === "upload" || (c.origin === "demo" && CONFIG.demo));
+  if (!list.length || busy) return;
+  busy = true; const before = new Map(list.map(c => [c.id, evaluate(c).grade])), changes = [];
+  const fp = document.getElementById("floatProgress"); fp.classList.remove("hidden");
+  for (let i = 0; i < list.length; i += 20){
+    fp.innerHTML = `<p class="prog-title">Přepočítávám ${Math.min(i + 20, list.length)} z ${list.length}</p><div class="prog-bar"><i style="background:var(--teal);flex:${i}"></i><i class="wait" style="flex:${list.length - i}"></i></div>`;
+    const chunk = list.slice(i, i + 20);
+    try {
+      const res = await fetch("/api/reanalyse", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ids: chunk.map(c => c.source_id || c.id)})});
+      const out = await res.json();
+      const bySrc = new Map((out.cases || []).map(x => [x.source_id, x]));
+      for (const c of chunk){
+        const nw = bySrc.get(c.source_id || c.id); if (!nw) continue;
+        Object.assign(c, {evidence: nw.evidence, ml: nw.ml, docs: nw.docs, series: nw.series});
+        indexCase(c);
+        const after = evaluate(c).grade;
+        if (after !== before.get(c.id)) changes.push({id: c.id, before: before.get(c.id), after});
+      }
+    } catch(e){ toast("Přepočet se nepodařil, zkuste to znovu."); break; }
+  }
+  fp.classList.add("hidden"); busy = false; knowledgeDirty = false; lastChanges = changes;
+  renderOverview(); renderQueue(); if (current) renderCase();
+  toast(changes.length ? `Nové znalosti změnily stupeň u ${changes.length} ${plural(changes.length, "případu", "případů", "případů")}.` : "Přepočítáno, stupně beze změny.");
+}
+
+/* ---------- doctor adds a missing fact by selecting text */
+const ADD_STEPS = [["I", "Základní opatření (I)", "I"], ["II", "Léčba nad rámec stupně I (II)", "II"], ["III:LA", "Zákrok bez celkové anestezie (IIIa)", "IIIa"],
+  ["III:CA", "Zákrok v celkové anestezii (IIIb)", "IIIb"], ["IV:plíce", "Ventilace, selhání plic (IV)", "IVa"], ["IV:ledviny", "Eliminační metoda, selhání ledvin (IV)", "IVa"],
+  ["IV:oběh", "Vazopresory, selhání oběhu (IV)", "IVa"], ["V", "Úmrtí (V)", "V"]];
+let selInfo = null;
+document.addEventListener("mouseup", e => {
+  const pop = document.getElementById("selPop");
+  if (pop.contains(e.target)) return;
+  const box = document.getElementById("docText"), sel = window.getSelection();
+  const txt = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+  if (!box || !current || !txt || txt.length < 8 || !box.contains(sel.anchorNode)){ pop.classList.add("hidden"); return; }
+  const d = current.docs.find(x => x.id === docSel); if (!d) return;
+  const flat = d.text.replace(/\s+/g, " "), at = flat.indexOf(txt);
+  if (at < 0){ pop.classList.add("hidden"); return; }
+  let start = 0, k = 0;                 // map the position in the flattened text back to the original text
+  for (let i = 0; i < d.text.length && k < at; i++){ if (/\s/.test(d.text[i]) && /\s/.test(d.text[i + 1] || "")) continue; k++; start = i + 1; }
+  selInfo = {doc: d.id, day: d.day, quote: txt, start, end: Math.min(d.text.length, start + txt.length)};
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  pop.innerHTML = `<p>Tato věta dokládá:</p>${ADD_STEPS.map(([st, label, g]) => `<button data-add="${st}"><span class="sw" style="background:${COLOR(g)}"></span>${label}</button>`).join("")}`;
+  pop.style.left = Math.min(window.scrollX + r.left, window.scrollX + window.innerWidth - 310) + "px";
+  pop.style.top = (window.scrollY + r.bottom + 8) + "px";
+  pop.classList.remove("hidden");
+});
+document.getElementById("selPop").onclick = e => {
+  const b = e.target.closest("[data-add]"); if (!b || !selInfo || !current) return;
+  const step = b.dataset.add, ts = new Date().toISOString().slice(0, 19);
+  current.evidence.push(Object.assign({}, selInfo, {step, kind: "treatment", source: "lékař", rule: "doctor", label: "Doplněno lékařem", verified_ts: ts}));
+  indexCase(current);
+  teach({quote: selInfo.quote, step, verdict: "ok", case: current.id, source: "lékař"});
+  document.getElementById("selPop").classList.add("hidden"); window.getSelection().removeAllRanges();
+  hl = {doc: selInfo.doc, s: selInfo.start, e: selInfo.end};
+  renderCase(); renderQueue(); bumpSaved();
+  toast(SERVER ? "Doklad doplněn a uložen do znalostí systému (knowledge.json). Použije se i v dalších případech." : "Doklad doplněn v tomto prohlížeči.");
+};
+
+const navC = document.getElementById("navCases"), navO = document.getElementById("navOverview");
+function showView(v){
+  const empty = !CASES.length; if (empty) v = "start";
+  document.getElementById("viewStart").classList.toggle("hidden", v !== "start");
+  document.getElementById("viewCases").classList.toggle("hidden", v !== "cases");
+  document.getElementById("viewOverview").classList.toggle("hidden", v !== "overview");
+  document.getElementById("nav").classList.toggle("hidden", empty);
+  document.getElementById("exportBtn").classList.toggle("hidden", empty);
+  document.getElementById("saveState").classList.toggle("hidden", empty); bumpSavedQuiet();
+  document.getElementById("uploadBtn").classList.toggle("hidden", v === "start");
+  navC.toggleAttribute("aria-current", v === "cases"); navO.toggleAttribute("aria-current", v === "overview");
+  if (v === "cases"){ renderQueue(); if (!current){ const l = queueList(); if (l.length) openCase(l[0].id); else renderCase(); } }
+  if (v === "overview") renderOverview();
+}
+navC.onclick = () => showView("cases");
+document.getElementById("viewOverview").onclick = e => {
+  if (e.target.closest("#relearnBtn")){ reanalyseAll(); return; }
+  const op = e.target.closest("[data-open-case]"); if (op){ navC.onclick(); openCase(op.dataset.openCase); return; }
+  const b = e.target.closest("[data-approve], #lexExport, [data-batch]"); if (!b) return;
+  if (b.dataset.batch){
+    const p = pendingSentences().find(x => x.key === b.dataset.key); if (!p) return;
+    DB.__batch = DB.__batch || {};
+    DB.__batch[p.key] = {v: b.dataset.batch, step: p.step, quote: p.ev.quote, source: p.ev.source, cases: p.cases.size, ts: new Date().toISOString()};
+    store.set(DB); teach({quote: p.ev.quote, step: p.step, verdict: b.dataset.batch, case: [...p.cases][0], source: p.ev.source});
+    renderOverview(); renderQueue(); if (current) renderCase(); bumpSaved();
+    toast(`Rozhodnutí použito v ${p.cases.size} ${p.cases.size === 1 ? "případu" : "případech"}${SERVER ? " a uloženo do znalostí systému" : ""}.`); return;
+  }
+  if (b.dataset.approve){ DB.__lex = DB.__lex || {}; DB.__lex[b.dataset.approve] = new Date().toISOString(); store.set(DB); renderOverview(); toast("Změna slovníku schválena."); return; }
+  const approved = lexiconProposals().filter(p => (DB.__lex || {})[p.key]).map(p => ({navrh: p.kind, krok: p.step, vyraz: p.text, pripadu: p.cases.size}))
+    .concat(Object.values(DB.__batch || {}).map(b => ({navrh: {ok: "Přidat do slovníku: nový výraz", notcomp: "Přidat výjimku: není komplikace", misread: "Opravit pravidlo: špatně přečteno"}[b.v], krok: b.step, vyraz: b.quote, pripadu: b.cases, hromadne: true})));
+  const json = JSON.stringify(approved, null, 2);
+  try { navigator.clipboard.writeText(json).then(() => toast("Schválené změny zkopírovány."), () => toast("Kopírování se nepodařilo.")); } catch(err){ toast("Kopírování se nepodařilo."); }
+};
+navO.onclick = () => showView("overview");
+document.getElementById("saveState").onclick = () => { showView("overview"); const h = document.getElementById("history"); if (h) h.scrollIntoView({behavior: "smooth", block: "start"}); };
+window.addEventListener("resize", () => { if (current) renderTimeline(current, evaluate(current, replayDay)); });
+
+/* decisions made earlier in this browser (also before the server was used) are copied to the server once */
+async function syncLocal(){
+  let n = 0;
+  for (const [id, R] of Object.entries(DB)){
+    if (id.startsWith("__") || !R) continue;
+    if (R.status && R.status !== "todo"){
+      try { await fetch("/api/decision", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({case: id, status: R.status, grade: R.grade, reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts})}); n++; } catch(e){}
+    }
+    for (const f of Object.values(R.fb || {})) if (f.quote && f.step) { await teach({quote: f.quote, step: f.step, verdict: f.v, case: id, source: f.source}); n++; }
+  }
+  for (const b of Object.values(DB.__batch || {})) if (b.quote) { await teach({quote: b.quote, step: b.step, verdict: b.v, source: b.source}); n++; }
+  if (n) console.info(`Clavi: ${n} earlier decisions copied to the server`);
+}
+/* ---------- start */
+const SERVER = location.protocol.startsWith("http");
+let CONFIG = null;
+function loadDemo(){
+  if (CASES.some(c => c.origin === "demo")) return Promise.resolve();
+  return new Promise(done => {
+    const sc = document.createElement("script"); sc.src = "data.js";
+    sc.onload = () => {
+      if (window.CALIB && !(CONFIG && CONFIG.calib)) CALIB = window.CALIB;
+      addCases((window.CASES || []).map(c => Object.assign(c, {origin: "demo"})));
+      window.CASES = null; done();
+    };
+    sc.onerror = () => { toast("Ukázková data nejsou k dispozici (chybí data.js)."); done(); };
+    document.body.appendChild(sc);
+  });
+}
+(async () => {
+  if (SERVER){
+    try { CONFIG = await (await fetch("/api/config")).json(); if (CONFIG.calib) CALIB = CONFIG.calib; } catch(e){ CONFIG = null; }
+    if (CONFIG) syncLocal();
+    showView("start");
+  } else {
+    document.getElementById("demoLine").classList.add("hidden");
+    await loadDemo(); showView("cases");
+  }
+})();
+</script>
+</body>
+</html>

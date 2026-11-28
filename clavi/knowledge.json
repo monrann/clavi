@@ -1,0 +1,38 @@
+{
+ "III:CA|pacient indikován k okamžité revizi dutiny břišní na operačním sále, v narkóze provedena laváž a drenáž.": {
+  "quote": "Pacient indikován k okamžité revizi dutiny břišní na operačním sále, v narkóze provedena laváž a drenáž.",
+  "step": "III:CA",
+  "verdict": "ok",
+  "case": "SYN-0010",
+  "source": "LLM",
+  "by": null,
+  "ts": "2026-11-28T19:18:24"
+ },
+ "V|pacient i přes veškerou snahu o resuscitaci v noci skonal.": {
+  "quote": "Pacient i přes veškerou snahu o resuscitaci v noci skonal.",
+  "step": "V",
+  "verdict": "ok",
+  "case": "SYN-0008",
+  "source": "LLM",
+  "by": null,
+  "ts": "2026-11-28T19:18:23"
+ },
+ "I|ránu bylo nutné částečně otevřít na pokoji, denní převazy.": {
+  "quote": "Ránu bylo nutné částečně otevřít na pokoji, denní převazy.",
+  "step": "I",
+  "verdict": "ok",
+  "case": null,
+  "source": "LLM",
+  "by": null,
+  "ts": "2026-11-28T19:18:24"
+ },
+ "III:CA|na sále v narkóze otevřena dutina břišní, ošetřen zdroj a zavedeny drény.": {
+  "quote": "Na sále v narkóze otevřena dutina břišní, ošetřen zdroj a zavedeny drény.",
+  "step": "III:CA",
+  "verdict": "notcomp",
+  "case": null,
+  "source": "LLM",
+  "by": null,
+  "ts": "2026-11-28T19:18:24"
+ }
+}

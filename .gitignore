@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Data pacientů (syntetická data z Hack jak Brno / FN Brno) – nejsou veřejná
+data/raw/
+data/labels.csv
+data/processed/
+data/work/
+data/results/
+data/registry/
+data/registry_clavi/
+data/corrections*.jsonl
+clavi/restyled_benchmark/
+
+# Odvozené soubory s citacemi z dokumentace (vytvoří se znovu z dat)
+clavi/similar_index.json
+clavi/llm_cache_*.json
+clavi/sem_cache_*.npz
+clavi/labels.csv
+clavi/registry.csv
+clavi/registry.json
+clavi/errors.csv
+clavi/hybrid_eval_*.csv
