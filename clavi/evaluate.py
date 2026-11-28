@@ -12,5 +12,5 @@ from sklearn.metrics import accuracy_score,f1_score,confusion_matrix
 print('acc',round(accuracy_score(df.true,df.pred),3),'macroF1',round(f1_score(df.true,df.pred,average='macro',labels=GRADES,zero_division=0),3),'uncertain',df.uncertain.sum())
 print(pd.DataFrame(confusion_matrix(df.true,df.pred,labels=GRADES),index=GRADES,columns=GRADES).to_string())
 err=df[df.true!=df.pred]
-print('\nerrors by template:'); print(err.groupby(['raw','pred']).size().sort_values(ascending=False).head(25).to_string())
+print('\nchyby podle šablony:'); print(err.groupby(['raw','pred']).size().sort_values(ascending=False).head(25).to_string())
 err.to_csv('errors.csv',index=False)

@@ -1,6 +1,6 @@
 # =====================================================================
-#  Clavi – konfigurace celé pipeline
-#  Tento soubor může upravovat výzkumný tým (v dashboardu: role "Výzkumný tým").
+#  Clavi – přístup 1: konfigurace celé pipeline (pravidla + strom Clavien–Dindo + ML modely)
+#  Tento soubor upravuje výzkumný tým.
 #  Po změně spusťte znovu:  python3 src/run_all.py
 # =====================================================================
 
@@ -82,17 +82,3 @@ agreement:
   review_on_tree_flags: true    # příznaky stromu (např. JIP bez orgánové podpory) -> review
   review_on_candidates: true    # klasifikátor vět našel možný fakt navíc -> review
   abstain_on_review: true       # u review systém stupeň nepřiřadí, jen navrhne (rozhodne lékař)
-
-# --- Model B: Clavi (složka clavi/) – celý algoritmus Clavi: 3 vrstvy hledání důkazů + model jazyka léčby
-#  1) pravidla + slovník synonym lékařů + znalosti z oprav lékařů   (vždy zapnuto)
-#  2) významová vrstva: české/vícejazyčné větné embeddingy         (potřebuje: pip install torch transformers)
-#  3) lokální LLM přes Ollama                                       (potřebuje: Ollama + ollama pull <model>)
-#  Co chybí, se ve webu ukáže jako vypnuté s důvodem; zbytek běží dál.
-clavi:
-  semantic_model: intfloat/multilingual-e5-large   # stejný jako při kalibraci (calib.json); rychlejší: intfloat/multilingual-e5-small
-                                                   # česky: Seznam/retromae-small-cs ; null = vypnuto
-  semantic_threshold: 0.4       # práh podobnosti (z kalibrace Clavi)
-  semantic_temperature: null    # null = výchozí 0.02
-  llm_model: qwen2.5:7b         # nebo gemma3:12b ; null = vypnuto
-  llm_host: http://localhost:11434
-  llm_timeout: 120              # sekund na jednu větu

@@ -1,16 +1,16 @@
-"""Layer 2: semantic matching of sentences to treatment types with a Czech-capable sentence embedding model.
-Runs on CPU. Catches paraphrases the rules miss ("napojen na dýchací přístroj" ~ "UPV").
+"""Vrstva 2: přiřazení vět k typům léčby podle významu pomocí větného embedding modelu, který umí česky.
+Běží na CPU. Zachytí parafráze, které pravidla nepoznají („napojen na dýchací přístroj“ ~ „UPV“).
 
-Models (download once, then fully offline / on-prem):
-  intfloat/multilingual-e5-small   (default, multilingual incl. Czech, small, mean pooling, 'query: ' prefix)
-  Seznam/retromae-small-cs         (Czech-only, CLS pooling, CC-BY-4.0)
-  Seznam/simcse-small-e-czech      (Czech-only, CLS pooling)
-Backend 'tfidf' exists only to test the plumbing without downloading a model.
+Modely (jednou stáhnout, pak plně offline / on-prem):
+  intfloat/multilingual-e5-small   (výchozí, vícejazyčný vč. češtiny, malý, mean pooling, prefix 'query: ')
+  Seznam/retromae-small-cs         (jen čeština, CLS pooling, CC-BY-4.0)
+  Seznam/simcse-small-e-czech      (jen čeština, CLS pooling)
+Backend 'tfidf' slouží jen k otestování napojení bez stahování modelu.
 """
 import os, re, json, random, collections
 import numpy as np
 
-# Doctor-style definitions per treatment type. Extend with phrases from the consultation.
+# Definice typů léčby tak, jak je píší lékaři. Doplňte frázemi z konzultace.
 DEFINITIONS = {
     "V": ["pacient zemřel", "úmrtí pacienta během hospitalizace"],
     "IV": ["překlad na jednotku intenzivní péče pro selhání orgánu"],
@@ -52,22 +52,22 @@ class Embedder:
             b = self.tok(chunk, padding=True, truncation=True, max_length=256, return_tensors="pt")
             with self.torch.no_grad():
                 h = self.mod(**b).last_hidden_state
-            if self.e5:   # mean pooling
+            if self.e5:   # průměrování (mean pooling)
                 m = b["attention_mask"].unsqueeze(-1).float(); v = (h * m).sum(1) / m.sum(1)
-            else:         # CLS pooling (Seznam models)
+            else:         # CLS pooling (modely Seznam)
                 v = h[:, 0]
             v = self.torch.nn.functional.normalize(v, dim=-1)
             out.append(v.numpy())
         return np.vstack(out)
 
 class SemanticLayer:
-    """kNN over prototype sentences: rule-labelled sentences from training cases + doctor definitions."""
+    """kNN nad prototypovými větami: věty označené pravidly z trénovacích případů + definice od lékařů."""
     def __init__(self, embedder, k=5, threshold=0.80, temperature=0.02):
         self.emb, self.k, self.thr, self.temp = embedder, k, threshold, temperature
-        self.cache = {}; self.shares = {}   # normalised sentence -> (neighbour indices, similarities); computed once
+        self.cache = {}; self.shares = {}   # normalizovaná věta -> (indexy sousedů, podobnosti); počítá se jednou
 
     def fit(self, labelled_sentences, max_per_step=300, n_none=2000, seed=0):
-        """labelled_sentences: list of (sentence, set_of_steps); empty set = no treatment."""
+        """labelled_sentences: seznam (věta, množina_kroků); prázdná množina = bez léčby."""
         rnd = random.Random(seed)
         norm = lambda s: re.sub(r"\d+([,.]\d+)?", "#", s)
         per = collections.defaultdict(dict)
@@ -88,8 +88,8 @@ class SemanticLayer:
         return self
 
     def set_extra(self, pairs):
-        """add doctor-verified example sentences [(sentence, steps)] on top of the base prototypes.
-        Called again whenever doctors' knowledge changes; previous results are recomputed."""
+        """přidá k základním prototypům příkladové věty ověřené lékaři [(věta, kroky)].
+        Volá se znovu při každé změně znalostí od lékařů; předchozí výsledky se přepočítají."""
         import numpy as np
         bt, bl, bP = self._base
         pairs = [(s, set(st)) for s, st in pairs if s and s.strip()]
@@ -103,7 +103,7 @@ class SemanticLayer:
         return self
 
     def predict(self, sentences, threshold=None):
-        """returns list of (steps:set, best_similarity:float, nearest_prototype:str)"""
+        """vrací seznam (kroky:set, nejvyšší_podobnost:float, nejbližší_prototyp:str)"""
         if not sentences: return []
         thr = self.thr if threshold is None else threshold
         norm = lambda s: re.sub(r"\d+([,.]\d+)?", "#", s.strip())
@@ -116,7 +116,7 @@ class SemanticLayer:
         out = []
         for s in sentences:
             steps, sim, proto, share = self._vote(*self.cache[norm(s)], thr)
-            self.shares[norm(s)] = share          # vote share per step, used for calibrated probabilities
+            self.shares[norm(s)] = share          # podíl hlasů pro každý krok, použije se pro kalibrované pravděpodobnosti
             out.append((steps, sim, proto))
         return out
 
@@ -124,8 +124,8 @@ class SemanticLayer:
         return float(self.shares.get(re.sub(r"\d+([,.]\d+)?", "#", sentence.strip()), {}).get(step, 0.0))
 
     def _vote(self, idx, sims, thr):
-        # similarity-weighted kNN with a sharp temperature: a near-identical example dominates,
-        # so a routine sentence that exactly matches a 'no treatment' example cannot be outvoted
+        # kNN vážené podobností s ostrou teplotou: téměř shodný příklad převáží,
+        # takže běžnou větu, která přesně odpovídá příkladu „bez léčby“, nelze přehlasovat
         w = np.exp((sims - sims[0]) / max(self.temp, 1e-6))
         votes = collections.Counter()
         for j, wj in zip(idx, w):

@@ -1,16 +1,16 @@
-"""Probabilities per Clavien-Dindo grade, computed THROUGH the transparent decision tree.
+"""Pravděpodobnosti jednotlivých stupňů Clavien–Dindo, počítané PŘES transparentní rozhodovací strom.
 
-Every extracted fact gets a probability that it is true:
-  - rule from the department lexicon      -> p_rule
-  - semantic match (e5)                   -> sigmoid(a + b*(similarity-0.9)*10 + c*(vote share-0.5)*4)
-  - local LLM                             -> p_llm
-  - confirmed by a doctor                 -> 1
-Several DIFFERENT sentences saying the same thing are combined with noisy-OR
-(the same sentence copied into several daily notes counts once).
-The tree then turns fact probabilities into grade probabilities. When the anaesthesia is not documented,
-the procedure is split between IIIa and IIIb with a learned prior. A small 'leak' moves probability from
-grade 0 to the complication grades for complications that left no recognisable trace in the text.
-The same formulas are implemented in app/index.html (gradeProbs), with the parameters from calib.json.
+Každý nalezený fakt dostane pravděpodobnost, že platí:
+  - pravidlo ze slovníku pracoviště        -> p_rule
+  - shoda podle významu (e5)                -> sigmoid(a + b*(podobnost-0.9)*10 + c*(podíl hlasů-0.5)*4)
+  - lokální LLM                             -> p_llm
+  - potvrzeno lékařem                       -> 1
+Více RŮZNÝCH vět, které říkají totéž, se kombinuje pomocí noisy-OR
+(stejná věta zkopírovaná do více denních záznamů se počítá jednou).
+Strom pak převede pravděpodobnosti faktů na pravděpodobnosti stupňů. Když anestezie není zdokumentována,
+výkon se rozdělí mezi IIIa a IIIb podle naučeného prioru. Malý „únik“ přesune pravděpodobnost ze
+stupně 0 na stupně komplikací pro komplikace, které v textu nezanechaly rozpoznatelnou stopu.
+Stejné vzorce jsou v app/index.html (gradeProbs), s parametry z calib.json.
 """
 import math, re, collections
 
@@ -73,7 +73,7 @@ def grade_probs(evidence, P=DEFAULT):
     return grade_probs_from_facts(fact_probs(evidence, P), P)
 
 
-# ---------------------------------------------------------------- fitting
+# ---------------------------------------------------------------- učení parametrů
 KEYS = ["rule", "sem_a", "sem_b", "sem_c", "llm", "leak", "ga_prior"]
 PROB_KEYS = {"rule", "llm", "leak", "ga_prior"}
 
@@ -89,10 +89,10 @@ def _pack(P):
 def nll(evs, truth, P):
     return -sum(math.log(max(grade_probs(e, P)[t], 1e-6)) for e, t in zip(evs, truth)) / len(truth)
 
-# Prior beliefs (maximum a posteriori fit). Synthetic data are too clean: a pure maximum-likelihood fit
-# would learn "every fact is certainly true" and show 100 % everywhere. The priors encode what we
-# measured or know: rules are very precise, the LLM reads about 4 of 5 single sentences right,
-# a few complications leave no recognisable trace. Hard limits keep the app from ever claiming certainty.
+# Apriorní předpoklady (MAP odhad). Syntetická data jsou příliš čistá: čistý odhad maximální věrohodnosti
+# by se naučil „každý fakt je jistě pravdivý“ a všude ukazoval 100 %. Priory vyjadřují, co jsme
+# naměřili nebo víme: pravidla jsou velmi přesná, LLM přečte správně asi 4 z 5 samostatných vět,
+# několik komplikací nezanechá rozpoznatelnou stopu. Pevné meze brání tomu, aby aplikace tvrdila jistotu.
 PRIOR_BETA = {"rule": (60, 2), "llm": (16, 4), "leak": (2, 40), "ga_prior": (2, 2)}
 LIMITS = {"rule": (0.5, 0.99), "llm": (0.5, 0.95), "leak": (0.01, 0.5), "ga_prior": (0.05, 0.95)}
 SEM_SD = 1.0
@@ -110,12 +110,12 @@ def neg_log_posterior(evs, truth, P, base):
     return nll(evs, truth, P) - lp / n
 
 def fit(evs, truth, base=DEFAULT):
-    """maximum a posteriori fit of 7 interpretable parameters on the development cases"""
+    """odhad maximální aposteriorní pravděpodobnosti (MAP) 7 interpretovatelných parametrů na vývojových případech"""
     from scipy.optimize import minimize
     base = dict(base)
     comp = [t for t in truth if t != "0"]
     base["prior"] = {g: (comp.count(g) + 1) / (len(comp) + 7) for g in GRADES[1:]}
-    base["ga_prior"] = (truth.count("IIIb") + 1) / (truth.count("IIIa") + truth.count("IIIb") + 2)   # start: share of IIIb among III
+    base["ga_prior"] = (truth.count("IIIb") + 1) / (truth.count("IIIa") + truth.count("IIIb") + 2)   # start: podíl IIIb mezi III
     r = minimize(lambda x: neg_log_posterior(evs, truth, _unpack(x, base), base), _pack(base), method="Nelder-Mead",
                  options={"maxiter": 4000, "xatol": 1e-3, "fatol": 1e-6})
     return _clip(_unpack(r.x, base))
@@ -129,9 +129,9 @@ def report(evs, truth, P, name="test"):
     bins = collections.defaultdict(list)
     for c, a, b in zip(conf, top, truth): bins[min(int(c * 5), 4)].append((c, a == b))
     ece = sum(len(v) / len(truth) * abs(sum(c for c, _ in v) / len(v) - sum(o for _, o in v) / len(v)) for v in bins.values())
-    print(f"{name}: {len(truth)} cases  top-1 acc {acc:.3f}  log-loss {nll(evs, truth, P):.3f}  Brier {brier:.3f}  ECE {ece:.3f}")
-    print("   reliability: when the system says ... it is right ...")
+    print(f"{name}: {len(truth)} případů  top-1 acc {acc:.3f}  log-loss {nll(evs, truth, P):.3f}  Brier {brier:.3f}  ECE {ece:.3f}")
+    print("   spolehlivost: když systém řekne ... má pravdu ...")
     for b in sorted(bins):
         v = bins[b]
-        print(f"     {b*20:3d}-{b*20+20:3d} %: {len(v):4d} cases, mean confidence {100*sum(c for c,_ in v)/len(v):5.1f} %, correct {100*sum(o for _,o in v)/len(v):5.1f} %")
+        print(f"     {b*20:3d}-{b*20+20:3d} %: {len(v):4d} případů, průměrná jistota {100*sum(c for c,_ in v)/len(v):5.1f} %, správně {100*sum(o for _,o in v)/len(v):5.1f} %")
     return probs

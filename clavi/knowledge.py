@@ -1,11 +1,11 @@
-"""What the system has learned from doctors. Stored in knowledge.json inside the hospital, applied to every analysis.
+"""Co se systém naučil od lékařů. Uloženo v knowledge.json uvnitř nemocnice, použije se při každé analýze.
 
-A doctor's verdict on one sentence becomes knowledge for all future and re-analysed cases:
-  ok       -> the sentence documents this treatment: it counts as verified evidence ("Ověřeno lékařem")
-              and becomes an example sentence for the meaning layer, so similar wording is recognised too
-  notcomp  -> the sentence is not a complication: no evidence from it, and it becomes a 'no treatment' example
-  misread  -> the system misread this step: that step is dropped for the sentence, and it becomes a counter-example
-Rules in the department lexicon still change only after approval by the lexicon owner (see the app).
+Verdikt lékaře k jedné větě se stane znalostí pro všechny budoucí i znovu analyzované případy:
+  ok       -> věta dokládá tuto léčbu: počítá se jako ověřený doklad („Ověřeno lékařem“)
+              a stane se příkladovou větou pro významovou vrstvu, takže se pozná i podobná formulace
+  notcomp  -> věta není komplikace: nevznikne z ní doklad a stane se příkladem „bez léčby“
+  misread  -> systém tento krok špatně přečetl: krok se pro tuto větu zahodí a věta se stane protipříkladem
+Pravidla ve slovníku pracoviště se mění až po schválení správcem slovníku (viz aplikace).
 """
 import json, os, re, time, threading
 
@@ -26,7 +26,7 @@ class Knowledge:
         return f"{step}|{norm(quote)}"
 
     def record(self, quote, step, verdict, case=None, source=None, by=None):
-        """store or undo one doctor verdict; returns True if the knowledge changed"""
+        """uloží nebo vrátí jeden verdikt lékaře; vrací True, pokud se znalosti změnily"""
         k = self.key(step, quote)
         with self.lock:
             if verdict == "undo":
@@ -38,7 +38,7 @@ class Knowledge:
                                  "by": by, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
                 if old == verdict: return False
             else:
-                raise ValueError("unknown verdict")
+                raise ValueError("neznámý verdikt")
             json.dump(self.items, open(self.path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             return True
 
@@ -48,16 +48,16 @@ class Knowledge:
                 "last": max((x["ts"] for x in self.items.values()), default=None)}
 
     def prototypes(self):
-        """example sentences for the meaning layer: (sentence, steps)"""
+        """příkladové věty pro významovou vrstvu: (věta, kroky)"""
         out = []
         for x in self.items.values():
             out.append((x["quote"], {x["step"]} if x["verdict"] == "ok" else set()))
         return out
 
     def apply(self, evidence, sentences=None):
-        """apply doctors' verdicts to the evidence of one case. sentences = all sentences of the case
-        (dicts with doc, start, end, day, quote): a verified phrase found in a sentence the models missed
-        is added as evidence too."""
+        """použije verdikty lékařů na doklady jednoho případu. sentences = všechny věty případu
+        (slovníky s doc, start, end, day, quote): ověřená fráze nalezená ve větě, kterou modely přehlédly,
+        se přidá také jako doklad."""
         if not self.items: return evidence
         evidence = self._apply(evidence)
         if sentences:

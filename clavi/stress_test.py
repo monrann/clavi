@@ -1,8 +1,8 @@
-"""Robustness test: sentences written in a different style than the training data."""
+"""Test odolnosti: věty napsané jiným stylem než trénovací data."""
 import sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib, cdc_engine
-TESTS = [  # (sentence, expected step)
+TESTS = [  # (věta, očekávaný krok)
  ("Pacient znovu operován v celkové anestezii pro krvácení do dutiny břišní.", "III:CA"),
  ("Pro peritonitidu indikována reoperace, provedena laváž a drenáž.", "III:CA"),
  ("Zahájena antibiotická léčba amoxicilin/klavulanát i.v.", "II"),
@@ -26,4 +26,4 @@ def run(rules):
         ok += hit
         print(f"  {'OK ' if hit else 'MISS'} {exp or '-':10s} {sorted(got)!s:22s} {s}")
     print(f"  -> {ok}/{len(TESTS)}")
-print("rules with doctor-style synonym lexicon:"); run(cdc_engine.RULES)
+print("pravidla se slovníkem synonym lékařů:"); run(cdc_engine.RULES)

@@ -1,8 +1,8 @@
-"""Learned 'treatment language' model.
-Instead of learning grade per complication type (memorises types), the model learns WHAT THE DOCTOR DID
-in each sentence (ATB, procedure in LA, reoperation in CA, organ support, death...). Sentence labels come
-from the rules (silver labels) on training cases only. The Clavien-Dindo tree then turns the predicted
-treatments into a grade -> works also for complication types never seen in training.
+"""Naučený model „jazyka léčby“.
+Místo učení stupně podle typu komplikace (to by si typy jen pamatovalo) se model učí, CO LÉKAŘ UDĚLAL
+v každé větě (ATB, výkon v LA, reoperace v CA, orgánová podpora, úmrtí...). Štítky vět pocházejí
+z pravidel (stříbrné štítky) jen na trénovacích případech. Strom Clavien–Dindo pak převede předpovězenou
+léčbu na stupeň -> funguje i pro typy komplikací, které model při trénování nikdy neviděl.
 """
 import sys, os, re, collections
 import numpy as np, pandas as pd
@@ -75,7 +75,7 @@ if __name__ == "__main__":
         m = TreatmentModel().fit([D[p] for p in lab.pseudonym.iloc[tr]])
         for k in te: pred[k] = grade(m.evidence(D[lab.pseudonym.iloc[k]]))
     lab["ml_tree"] = pred
-    print("leave-type-out  treatment model + CD tree: acc %.3f  macroF1 %.3f" % (
+    print("vynechání typu  model léčby + strom CD: acc %.3f  macroF1 %.3f" % (
         accuracy_score(lab.grade, pred), f1_score(lab.grade, pred, average="macro", labels=GRADES, zero_division=0)))
     e = lab[lab.ml_tree != lab.grade]
     print(e.groupby(["dindo_clavien_raw", "ml_tree"]).size().sort_values(ascending=False).head(12).to_string())

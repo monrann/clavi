@@ -1,8 +1,8 @@
-"""CDC engine: transparent Clavien-Dindo grading from hospitalisation XML.
+"""Jádro CDC: transparentní stupeň Clavien–Dindo z XML hospitalizace.
 
-Every decision is a FACT with verbatim evidence (document, day, quote).
-The grade is a deterministic function of the facts, so a doctor can
-correct a fact and the grade follows. No cloud, no GPU.
+Každé rozhodnutí je FAKT s doslovným dokladem (dokument, den, citace).
+Stupeň je deterministická funkce faktů, takže lékař může
+opravit fakt a stupeň se přepočítá. Bez cloudu, bez GPU.
 """
 import re, os, glob, json
 import xml.etree.ElementTree as ET
@@ -16,28 +16,28 @@ DOC_LABELS = {
     "AMB.Zaznam": "Ambulantní záznam", "PAC.Anamneza": "Anamnéza", "PAC.Alergie": "Alergie",
 }
 
-# ---------------------------------------------------------------- lexicon
-# Each rule: id, step, label shown to the doctor, regex, optional negative regex
+# ---------------------------------------------------------------- slovník
+# Každé pravidlo: id, krok, popisek pro lékaře, regex, volitelný negativní regex
 RULES = [
-    # V - death
+    # V - úmrtí
     ("death", "V", "Úmrtí pacienta", r"exitus letalis|Nemocný ZEMŘEL|příčina smrti"),
-    # IV - organ support on ICU (organ system in 4th field)
+    # IV - orgánová podpora na JIP (orgánový systém ve 4. poli)
     ("icu_admit", "IV", "Překlad / příjem na ORIM (ARO)", r"(příjem|překlad|předán|převezen)[^.]{0,30}\b(na )?(ORIM|ARO|anesteziologick)"),
     ("org_resp", "IV:plíce", "Umělá plicní ventilace", r"\bUPV\b|intubac|ventilátor|řízen[áé] ventilac", r"spontánní ventilace"),
     ("org_kidney", "IV:ledviny", "Eliminační metoda (CVVHDF / dialýza)", r"CVVHDF|CVVH|hemodialýz|dialýz|eliminační metod", r"CVVHDF ukončena|ukončena eliminační"),
     ("org_circ", "IV:oběh", "Vazopresory / šok", r"noradrenalin|vazopresor[ya]? (?!.*bez)|hemoragický šok|septický šok", r"bez vazopresorů|vysazeny vazopresory"),
     ("mods", "IV:MODS", "Multiorgánové selhání (MODS)", r"\bMODS\b|multiorgánov"),
-    # III - procedures
+    # III - výkony
     ("reop", "III:CA", "Reoperace v celkové anestezii", r"relaparotomi[ea]|resutur[ay]|revize rány|v CA revize|relaparotomia|Typ operace : akutní|reoperac|reoperován|znovu operován|v celkové anestezi"),
     ("proc_la", "III:LA", "Výkon v místní anestezii / analgosedaci", r"v LA\b|v analgosedaci|coily v LA|drenáž[^.]{0,40}v LA|v místní(m)? (anestezi|znecitlivění)|v lokální anestezi"),
     ("proc_endo", "III:?", "Endoskopický / intervenční výkon", r"endoskopick[áéý] (hemostáz|ošetřen)|akutní GFS|gastrofibroskopi|hemostáza klip|angiografi[ea][^.]{0,40}embolizac|zavedena PTD|perkutánní drenáž", r"vhodný k"),
-    # II - pharmacological treatment beyond Clavien-Dindo grade I list
+    # II - farmakologická léčba nad rámec seznamu stupně I Clavien–Dindo
     ("atb", "II", "Antibiotická léčba", r"zahájena ATB|ATB terapie|ATB dle (citlivosti|kultivace)|ATB eskalace|pokračuje (somatostatin a )?ATB|vankomycin|Tazocin|Unasyn|Meronem|antibiotick[áéý] (léčb|terapi)|zahájen[ay]? antibiotik", r"ATB profylaxe"),
     ("transf", "II", "Transfuze krevních přípravků", r"TU erymasy|transfuz|erytrocyt[ůy]", r"peroperačně"),
     ("pn", "II", "Parenterální výživa (terapeutická)", r"\bPN\b|parenterální výživ|SmofKabiven", r"doplňkov"),
     ("antiarr", "II", "Antiarytmika", r"amiodaron|Cordarone"),
     ("somato", "II", "Terapeutický somatostatin / oktreotid", r"pokračuje somatostatin|oktreotid", r"preventivní dávka somatostatinu"),
-    # I - deviation managed with grade-I measures only
+    # I - odchylka řešená jen opatřeními stupně I
     ("antiemet", "I", "Antiemetika", r"antiemetik"),
     ("antipyr", "I", "Antipyretika", r"antipyretik"),
     ("ions", "I", "Substituce iontů", r"substituc[ea] (KCl|iontů)|zahájena substituce"),
@@ -45,7 +45,7 @@ RULES = [
     ("bedside", "I", "Ošetření rány u lůžka", r"u lůžka|rozpuštěna kožní sutura|převazy #?x? ?denně"),
     ("bl_drain", "I", "Biochemický únik, drén ponechán", r"biochemický únik|drén ponechán"),
 ]
-FINDINGS = [  # what happened (shown in timeline, not used for the grade itself)
+FINDINGS = [  # co se stalo (zobrazí se na časové ose, pro samotný stupeň se nepoužívá)
     ("absces", "Absces", r"absces"), ("pistel", "Pankreatická píštěl", r"píštěl"),
     ("insuf", "Insuficience anastomózy", r"insuficience"), ("krvaceni", "Krvácení", r"krvácení|meléna|hemoperitoneum|anemizace"),
     ("pneumonie", "Pneumonie", r"bronchopneumoni|pneumoni"), ("fluidothorax", "Fluidothorax", r"fluidothorax"),
@@ -65,7 +65,7 @@ def day_of(s):
 SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ0-9])")
 
 def sentences(text):
-    """Split into sentences without breaking abbreviations such as 'i.v.' or 'p.o.'; yields (offset, sentence)."""
+    """Rozdělí text na věty bez rozdělení zkratek jako 'i.v.' nebo 'p.o.'; vrací (pozice, věta)."""
     for line in re.finditer(r"[^\n]+", text):
         base, chunk, pos = line.start(), line.group(), 0
         for part in SENT_SPLIT.split(chunk):
@@ -75,7 +75,7 @@ def sentences(text):
                 yield base + i + (len(part) - len(part.lstrip())), s
             pos = i + len(part)
 
-# ---------------------------------------------------------------- parsing
+# ---------------------------------------------------------------- načtení XML
 def parse_case(path):
     root = ET.parse(path).getroot()
     op = root.find("Operation")
@@ -113,7 +113,7 @@ def daily_series(docs):
         out[d["day"]] = row
     return [out[k] for k in sorted(out)]
 
-# ---------------------------------------------------------------- evidence
+# ---------------------------------------------------------------- doklady
 def find_evidence(docs, op_day=0):
     ev = []
     for d in docs:
@@ -121,12 +121,12 @@ def find_evidence(docs, op_day=0):
             continue
         is_index_op = d["type"] == "OPE.Protokol" and d["day"] == op_day and "akutní" not in d["text"]
         text = d["text"]
-        if d["type"] == "INP.ZaverecnaZprava":   # use only the course section, not family history
+        if d["type"] == "INP.ZaverecnaZprava":   # použít jen část o průběhu, ne rodinnou anamnézu
             text = text.split("[ Ostatní údaje")[0]
         for off, s in sentences(text):
             for rid, step, label, pat, *neg in RULES:
                 if is_index_op and step != "V":
-                    continue  # the planned operation itself is not a complication
+                    continue  # samotná plánovaná operace není komplikace
                 m = re.search(pat, s, re.I)
                 if m and not (neg and re.search(neg[0], s, re.I)):
                     ev.append({"rule": rid, "step": step, "label": label, "doc": d["id"], "doc_label": d["label"],
@@ -136,10 +136,10 @@ def find_evidence(docs, op_day=0):
                 if re.search(pat, s, re.I) and not is_index_op and d["type"] != "INP.ZaverecnaZprava":
                     ev.append({"rule": fid, "step": "finding", "label": label, "doc": d["id"], "doc_label": d["label"],
                                "day": d["day"], "quote": s, "start": off, "end": off + len(s), "kind": "finding"})
-    # verify every quote really exists in its document (citation correctness by construction)
+    # ověřit, že každá citace v dokumentu opravdu je (správnost citací zaručena konstrukcí)
     by_id = {d["id"]: d["text"] for d in docs}
     ev = [e for e in ev if by_id[e["doc"]][e["start"]:e["end"]] == e["quote"]]
-    # deduplicate identical rule+quote
+    # odstranit duplicity stejného pravidla a citace
     seen, out = set(), []
     for e in ev:
         k = (e["rule"], e["doc"], e["start"])
@@ -147,9 +147,9 @@ def find_evidence(docs, op_day=0):
             seen.add(k); out.append(e)
     return out
 
-# ---------------------------------------------------------------- facts -> grade
+# ---------------------------------------------------------------- fakta -> stupeň
 def build_facts(ev):
-    """Facts = the questions of the Clavien-Dindo decision tree, each with evidence and a state."""
+    """Fakta = otázky rozhodovacího stromu Clavien–Dindo, každá s doklady a stavem."""
     has = lambda pred: [e for e in ev if e["kind"] == "treatment" and pred(e)]
     organs = sorted({e["step"].split(":")[1] for e in ev if e["step"].startswith("IV:") and e["step"] != "IV:MODS"})
     mods = has(lambda e: e["step"] == "IV:MODS")
@@ -174,7 +174,7 @@ def build_facts(ev):
     return facts
 
 def grade_from_facts(facts):
-    """Deterministic Clavien-Dindo tree. Returns (grade, path, uncertain_alternatives)."""
+    """Deterministický strom Clavien–Dindo. Vrací (stupeň, cesta, nejisté_alternativy)."""
     f = {x["id"]: x["value"] for x in facts}
     path = []
     if f["death"]:
@@ -187,7 +187,7 @@ def grade_from_facts(facts):
     if f["procedure"]:
         path += ["procedure", "general_anaesthesia"]
         if f["general_anaesthesia"] is None:
-            return "IIIa", path, ["IIIb"]          # anaesthesia not documented -> ask the doctor
+            return "IIIa", path, ["IIIb"]          # anestezie není zdokumentována -> zeptat se lékaře
         return ("IIIb" if f["general_anaesthesia"] else "IIIa"), path, []
     path.append("procedure")
     if f["drugs"]:

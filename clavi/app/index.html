@@ -5,16 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clavi – pooperační komplikace srozumitelně</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='10' width='3' height='5' fill='%238FB3A5'/%3E%3Crect x='5' y='7' width='3' height='8' fill='%23DE9B45'/%3E%3Crect x='9' y='4' width='3' height='11' fill='%23B0432E'/%3E%3Crect x='13' y='1' width='2' height='14' fill='%2364203F'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#EEF2F0; --surface:#FFFFFF; --ink:#16302D; --muted:#5A6D6A; --line:#D5DEDB; --soft:#F6F8F7;
-  --teal:#0E6B66; --teal-soft:#DCEDEA; --amber:#B7791F; --amber-soft:#FBF1DE;
-  --g0:#8FB3A5; --gI:#C2B65E; --gII:#DE9B45; --gIIIa:#D06A3B; --gIIIb:#B0432E; --gIVa:#8A2A3C; --gIVb:#64203F; --gV:#2E1A29;
-  --radius-s:6px; --radius-m:10px;
-  --font:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --paper:#FFFFFF; --surface:#FFFFFF; --ink:#212529; --muted:#6C757D; --line:#DEE2E6; --soft:#F4F7FB;
+  --teal:#1C7ED6; --teal-d:#1864AB; --teal-soft:#E7F5FF; --amber:#F08C00; --amber-soft:#FFF4E6; --ok:#2F9E44; --ok-soft:#EBFBEE;
+  --g0:#2E7D32; --gI:#7CB342; --gII:#FBC02D; --gIIIa:#FB8C00; --gIIIb:#E65100; --gIVa:#D32F2F; --gIVb:#8E0000; --gV:#212121;
+  --radius-s:10px; --radius-m:14px;
+  --font:"Source Sans Pro","Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -23,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* top bar */
+/* horní lišta */
 .top{display:flex;align-items:center;gap:28px;padding:12px 24px;background:var(--ink);color:#EAF3F1}
 .brand{display:flex;align-items:baseline;gap:10px}
 .brand b{font-size:22px;font-weight:800;letter-spacing:-.01em}
@@ -52,7 +49,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.upload:hover{background:var(--teal-soft)}
 .linkbtn{background:none;border:0;padding:0;color:var(--teal);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
-/* start: upload first */
+/* start: nejdřív nahrát */
 .start{min-height:calc(100vh - 58px);display:flex;align-items:flex-start;justify-content:center;padding:9vh 24px 60px}
 .start-inner{width:min(720px,100%)}
 .start h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
@@ -89,7 +86,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .doctext mark.dm{background:#E5F0DA;box-shadow:0 0 0 2px #E5F0DA}
 .selhint{font-size:12.5px;color:var(--muted);padding:6px 16px 0}
 
-/* layout */
+/* rozvržení */
 .cases{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 58px)}
 aside{border-right:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;min-height:0}
 .queue-head{padding:16px 16px 10px}
@@ -126,7 +123,7 @@ section{margin-top:26px}
 section > h2{font-size:17px;margin:0 0 10px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m)}
 
-/* timeline */
+/* časová osa */
 .tl{padding:14px 16px 8px}
 .tl svg{display:block;width:100%;height:auto}
 .replay{display:flex;align-items:center;gap:14px;padding:6px 16px 14px;border-top:1px solid var(--line)}
@@ -135,7 +132,7 @@ section > h2{font-size:17px;margin:0 0 10px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 16px 12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 
-/* staircase + reader */
+/* schody + čtečka dokumentů */
 .two{display:grid;grid-template-columns:minmax(420px,1.05fr) minmax(360px,1fr);gap:22px;align-items:start}
 .stairs{padding:8px 0}
 .step{display:grid;grid-template-columns:var(--w) 1fr;gap:0;border-bottom:1px solid var(--line);min-height:54px}
@@ -208,14 +205,14 @@ td.bact{white-space:nowrap}td.bact .fb{margin:2px}
 .sim:first-of-type{border-top:0}
 .sim button{background:none;border:0;padding:0;font-weight:700;color:var(--teal)}
 
-/* decision dialog */
+/* dialog rozhodnutí */
 .correct{margin-top:14px;padding:14px 16px;border:1px solid var(--teal);border-radius:var(--radius-m);background:#F4FAF9;display:none}
 .correct.show{display:block}
 .correct h3{margin:0 0 6px;font-size:15px}
 .correct select,.correct textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:var(--radius-s);margin:6px 0;background:#fff}
 .correct .row{display:flex;gap:8px;justify-content:flex-end}
 
-/* overview */
+/* přehled */
 .overview{max-width:1100px;margin:0 auto;padding:26px 28px 60px;height:calc(100vh - 58px);overflow:auto}
 .overview h1{font-size:26px;margin:0 0 4px}
 .overview .lead{color:var(--muted);margin:0 0 22px;max-width:70ch}
@@ -239,6 +236,71 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 
 @media (max-width:1100px){.two,.side-info{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.cases{grid-template-columns:1fr;height:auto}aside{max-height:300px}.top{flex-wrap:wrap;gap:10px}}
+
+/* ===== vzhled: stejný jako aplikace Streamlit přístupu 1 ===== */
+.top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:10px 24px}
+.brand b{color:var(--teal-d)}
+.brand span{color:var(--muted)}
+.nav{gap:8px}
+.nav button{background:#F1F3F5;border:1px solid var(--line);border-radius:10px;padding:8px 16px;color:#343A40;font-weight:600}
+.nav button:hover{background:var(--teal-soft);border-color:#74C0FC}
+.nav button[aria-current="page"]{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 3px 10px rgba(28,126,214,.3)}
+.btn{border-radius:10px;font-weight:600}
+.btn:hover{border-color:#74C0FC;background:var(--teal-soft)}
+.btn.primary{background:var(--teal);border-color:var(--teal)}
+.btn.primary:hover{background:var(--teal-d);border-color:var(--teal-d)}
+.btn.ghost{background:#fff;border-color:var(--line);color:#343A40}
+.btn.upload{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.upload:hover{background:var(--teal-d)}
+#confirmBtn{background:var(--ok);border-color:var(--ok);min-height:48px;padding:10px 20px;font-size:16px;font-weight:800;box-shadow:0 6px 16px rgba(47,158,68,.3)}
+#confirmBtn:hover{background:#37B24D}
+.savestate{color:var(--muted)}
+.docname{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.docname input{width:170px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}
+.docname input:focus{outline:2px solid #74c0fc;outline-offset:1px;border-color:#1c7ed6}
+.docname input.empty{border-color:#ffc078;background:#fff9db}
+.docname input[readonly]{background:#f8f9fa;cursor:default}
+.qi .st .by{color:var(--muted);font-weight:400}
+.resetbox p{margin:0 0 12px;max-width:72ch}
+.resetbox .chk{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.resetbox .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.danger{background:#c92a2a;border-color:#c92a2a;color:#fff}
+.btn.danger:hover{background:#a51111}
+.savestate b{color:var(--ink)}
+.savestate:hover{background:var(--soft)}
+.savestate .tick,.saved .tick{background:var(--ok)}
+.saved b{color:#2B8A3E}
+.cases{height:calc(100vh - 59px)}
+aside{background:var(--soft)}
+.qi:hover{background:#E9F2FC}
+.qi[aria-current="true"]{box-shadow:inset 4px 0 0 var(--teal)}
+.chip{border-radius:10px;padding:4px 12px;font-weight:600;background:#fff}
+.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal)}
+.panel{border-radius:var(--radius-m)}
+.start .lead{color:#E7F5FF}
+.start h1{color:#fff;font-size:34px}
+.start .hero{background:linear-gradient(120deg,#1C6FC0 0%,#3B8FE0 60%,#74B9F5 100%);border-radius:16px;padding:24px 28px;margin:0 0 20px}
+.start .hero .lead{margin:6px 0 0;font-size:16px;opacity:.95}
+.drop{border:2px dashed #74C0FC;background:var(--teal-soft)}
+.drop:hover,.drop.over{background:#D0EBFF;border-color:var(--teal)}
+.evq.model{border-color:#A5D8FF;background:#F3F9FF}
+.badge.vyznam{background:#D0EBFF;color:#1864AB}
+.badge.lekar{background:var(--ok-soft);color:#2B8A3E}
+.doctext mark.dm{background:#D3F9D8;box-shadow:0 0 0 2px #D3F9D8}
+.correct{background:#F8FBFF}
+.toast button{border-color:#868E96}
+body.embed .brand{display:none}
+.llmwait{display:flex;gap:10px;align-items:center;margin:8px 0 2px;padding:8px 12px;border-radius:10px;background:var(--teal-soft);color:var(--teal-d);font-size:14px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid #A5D8FF;border-top-color:var(--teal);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.a1line{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 2px;padding:8px 12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;font-size:14px}
+.a1lab{font-weight:700;color:var(--teal-d)}
+.a1line .agree{color:#2B8A3E;font-weight:700}
+.a1line .differ{color:#D9480F;font-weight:700}
+.a1doc{color:var(--muted)}
+.a1tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:0 6px;border-radius:6px;background:#E9ECEF;color:#495057;vertical-align:1px}
+.a1tag.diff{background:#FFE8CC;color:#D9480F}
+body.embed .top{padding:8px 16px}
 </style>
 </head>
 <body>
@@ -249,6 +311,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
     <button id="navCases" aria-current="page">Případy</button>
   </nav>
   <div class="spacer"></div>
+  <label class="docname" title="Jméno lékaře se zapisuje ke každému potvrzení a opravě (audit)"><span>Lékař</span>
+    <input id="docName" type="text" placeholder="vyplňte jméno" autocomplete="name" spellcheck="false"></label>
   <button class="savestate hidden" id="saveState" type="button"></button>
   <button class="btn ghost" id="exportBtn">Exportovat do registru</button>
   <button class="btn upload" id="uploadBtn">Nahrát hospitalizace</button>
@@ -257,8 +321,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 
 <section class="start hidden" id="viewStart" aria-labelledby="startTitle">
   <div class="start-inner">
-    <h1 id="startTitle">Nahrajte hospitalizace</h1>
-    <p class="lead">Clavi u každé hospitalizace najde pooperační komplikace, navrhne stupeň Clavien–Dindo a ukáže věty, ze kterých vychází. Rozhoduje lékař.</p>
+    <div class="hero"><h1 id="startTitle">Nahrajte hospitalizace</h1>
+    <p class="lead">Clavi u každé hospitalizace najde pooperační komplikace, navrhne stupeň Clavien–Dindo a ukáže věty, ze kterých vychází. Rozhoduje lékař.</p></div>
     <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHint">
       <svg class="stairs-mark" viewBox="0 0 160 72" aria-hidden="true">
         <rect x="0" y="64" width="20" height="8" rx="2" fill="var(--g0)"/><rect x="20" y="56" width="20" height="16" rx="2" fill="var(--gI)"/>
@@ -291,6 +355,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
         <button class="chip" data-f="unsure" aria-pressed="false">Systém si není jistý</button>
         <button class="chip" data-f="done" aria-pressed="false">Hotovo</button>
         <button class="chip" data-f="all" aria-pressed="false">Vše</button>
+        <button class="chip hidden" data-f="disagree" id="chipDisagree" aria-pressed="false">Modely se liší</button>
       </div>
     </div>
     <div class="queue" id="queue" role="list"></div>
@@ -303,22 +368,23 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 
 <script>
 "use strict";
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 const GRADES = ["0","I","II","IIIa","IIIb","IVa","IVb","V"];
 const COLOR = g => getComputedStyle(document.documentElement).getPropertyValue("--g" + g).trim();
-const LIGHT = new Set(["0","I"]);
+const LIGHT = new Set(["II"]);
 const SEV = g => GRADES.indexOf(g);
 const STEP_GRADE = s => s === "V" ? "V" : s.startsWith("IV") ? "IVa" : s === "III:CA" ? "IIIb" : s.startsWith("III") ? "IIIa" : s === "II" ? "II" : s === "I" ? "I" : null;
 const ORGAN_NAMES = {"plíce":"plíce","ledviny":"ledviny","oběh":"oběh"};
 
-/* ---------- storage (per browser; on-prem version keeps this in the hospital database) */
+/* ---------- úložiště (v prohlížeči; on-prem verze to drží v nemocniční databázi) */
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem("clavi.v1") || "{}"); } catch(e){ return {}; } },
   set(v){ try { localStorage.setItem("clavi.v1", JSON.stringify(v)); } catch(e){} }
 };
-let DB = store.get();           // {caseId: {overrides:{fact:value}, status, grade, reason, note, ts}}
+let DB = store.get();           // {idPřípadu: {overrides:{fakt:hodnota}, status, grade, reason, note, ts}}
 const rec = id => (DB[id] = DB[id] || {overrides:{}});
 
-/* ---------- Clavien-Dindo logic: facts from evidence, grade from facts (same rules as the Python engine) */
+/* ---------- logika Clavien–Dindo: fakta z dokladů, stupeň z faktů (stejná pravidla jako jádro v Pythonu) */
 function factsFrom(ev, uptoDay){
   const t = ev.filter(e => e.kind === "treatment" && (uptoDay == null || e.day <= uptoDay));
   const by = pred => t.filter(pred);
@@ -358,7 +424,7 @@ const norm = t => String(t || "").toLowerCase().replace(/\d+([,.]\d+)?/g, "#").r
 const LEX_V = {"Přidat do slovníku: nový výraz": "ok", "Přidat výjimku: není komplikace": "notcomp", "Opravit pravidlo: špatně přečteno": "misread"};
 let _lexKey = null, _lexMap = new Map();
 function approvedLex(){
-  // doctor-approved decisions are applied to every case: same sentence + same step => same verdict
+  // rozhodnutí schválená lékařem platí pro každý případ: stejná věta + stejný krok => stejný verdikt
   const k = JSON.stringify([DB.__lex || {}, DB.__batch || {}]);
   if (k === _lexKey) return _lexMap;
   _lexKey = k; _lexMap = new Map();
@@ -369,7 +435,7 @@ function approvedLex(){
 const ownFb = (c, e) => ((rec(c.id).fb || {})[evId(e)] || {}).v;
 const lexFb = e => approvedLex().get(e.step + "|" + norm(e.quote));
 const fbOf = (c, e) => ownFb(c, e) || lexFb(e);
-/* ---------- probabilities through the tree (same formulas as probability.py, parameters from calib.json) */
+/* ---------- pravděpodobnosti přes strom (stejné vzorce jako probability.py, parametry z calib.json) */
 let CALIB = {rule: .97, sem_a: 1, sem_b: 1, sem_c: 1, llm: .8, leak: .03, ga_prior: .5,
   prior: {I: .3, II: .25, IIIa: .15, IIIb: .12, IVa: .08, IVb: .07, V: .03}};
 const sigm = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
@@ -378,7 +444,7 @@ function evProb(c, e){
   const s = e.source || "pravidla";
   if (s === "význam") return sigm(CALIB.sem_a + CALIB.sem_b * ((e.score ?? .9) - .9) * 10 + CALIB.sem_c * ((e.vote ?? .5) - .5) * 4);
   if (s === "LLM") return CALIB.llm;
-  return CALIB.rule;   // lexicon rule or doctor-verified sentence
+  return CALIB.rule;   // pravidlo slovníku nebo věta ověřená lékařem
 }
 function factProbs(c, uptoDay){
   const by = {};
@@ -426,8 +492,8 @@ function probHTML(c){
   let note = "";
   if (done) note = "Stupeň potvrdil lékař.";
   else {
-    // the fact whose truth is least certain explains most of the spread
-    // the fact whose doubt can most change the leading grade (a lower fact behind a higher one changes nothing)
+    // fakt s nejméně jistou pravdivostí vysvětluje největší část rozptylu
+    // fakt, jehož nejistota může nejvíc změnit vedoucí stupeň (nižší fakt za vyšším nic nezmění)
     const top = GRADES.reduce((a, g) => P[g] > P[a] ? g : a, "0"), ov = R.overrides;
     const impact = k => { const hi = Object.assign({}, f, {[k]: 1}), lo = Object.assign({}, f, {[k]: 0});
       for (const o in ov) if (o in hi){ hi[o] = lo[o] = ov[o] === null ? CALIB.ga_prior : ov[o] ? 1 : 0; }
@@ -444,8 +510,8 @@ function probHTML(c){
     <div class="plegend">${shown.map(g => `<span>${pill(g)} ${pct(P[g], done)}</span>`).join("")}</div></div>`;
 }
 function corroborated(c, F){
-  // a model-only decisive fact is trusted when two different sentences say it,
-  // or when the independently trained second-opinion model marks the same sentence
+  // rozhodující fakt nalezený jen modelem je důvěryhodný, když ho říkají dvě různé věty,
+  // nebo když stejnou větu označí nezávisle natrénovaný model druhého názoru
   if (new Set(F.ev.map(e => norm(e.quote))).size >= 2) return true;
   const ml = new Set((c.ml || []).map(m => m.doc + ":" + m.start + ":" + m.step.split(":")[0]));
   return F.ev.some(e => ml.has(e.doc + ":" + e.start + ":" + e.step.split(":")[0]));
@@ -471,7 +537,7 @@ function evaluate(c, uptoDay){
   const f = withOverrides(auto, ov);
   const r = Object.assign({facts:f, autoGrade: gradeOf(factsFrom(c.evidence, uptoDay)).grade}, gradeOf(f));
   r.influence = influenceOf(f, r.grade);
-  // a decisive fact that only a model found (and nobody confirmed) makes the case uncertain
+  // rozhodující fakt, který našel jen model (a nikdo ho nepotvrdil), dělá případ nejistým
   r.modelOnly = Object.keys(r.influence).filter(k => !f[k].changed && f[k].ev.length && f[k].ev.every(e => isModel(e) && fbOf(c, e) !== "ok") && !corroborated(c, f[k]));
   r.modelBacked = Object.keys(r.influence).filter(k => !f[k].changed && f[k].ev.length && f[k].ev.every(e => isModel(e) && fbOf(c, e) !== "ok") && !r.modelOnly.includes(k));
   r.unsure = r.alts.length > 0 || r.modelOnly.length > 0;
@@ -486,15 +552,39 @@ const D = d => (d >= 0 ? "D+" : "D") + d;
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const pill = (g, unsure) => `<span class="pill${LIGHT.has(g) ? " light" : ""}${unsure ? " unsure" : ""}" style="background:${COLOR(g)}">${g === "0" ? "0" : g}</span>`;
 const statusOf = c => rec(c.id).status || "todo";
+const finalGrade = c => { const R = rec(c.id); return R.status && R.status !== "todo" && R.grade ? R.grade : evaluate(c).grade; };
+const a1Of = c => c.approach1 || null;
+const disagree = c => { const a = a1Of(c); return !!(a && a.grade && a.grade !== evaluate(c).grade); };
 const STATUS_TXT = {todo:"Ke kontrole", confirmed:"Potvrzeno", corrected:"Opraveno"};
+/* the doctor at this workstation: written to every confirmation and correction (audit log).
+   Inside the joint app the name comes from the left menu of the app, so both approaches record the same person. */
+let DOCTOR = "";
+const EMBED = new URLSearchParams(location.search).has("embed");
+function setDoctor(name, push){
+  DOCTOR = String(name || "").trim();
+  const inp = document.getElementById("docName");
+  if (inp && document.activeElement !== inp) inp.value = DOCTOR;
+  if (inp) inp.classList.toggle("empty", !DOCTOR);
+  if (push && SERVER) fetch("/api/doctor", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: DOCTOR})}).catch(() => {});
+}
+const byTxt = R => R.by ? ` · ${R.by}` : "";
 
-/* ---------- precompute */
+/* ---------- předvýpočet */
 let CASES = [];
 const META = new Map();
 function indexCase(c){ const r = evaluate(c); META.set(c.id, {flag: firstFlagDay(c), autoGrade: r.autoGrade, unsure: r.unsure}); }
-function addCases(list){ for (const c of list){ CASES.push(c); indexCase(c); } }
+function addCases(list){
+  const have = new Set(CASES.map(c => c.id));
+  for (const c of list){
+    if (!c.source_id) c.source_id = c.id;
+    let id = c.id, k = 2; while (have.has(id)) id = `${c.id}-${k++}`;
+    c.id = id; have.add(id); CASES.push(c); indexCase(c);
+  }
+}
+const ui = {get(){ try { return JSON.parse(localStorage.getItem("clavi.ui") || "{}"); } catch(e){ return {}; } },
+            set(p){ try { localStorage.setItem("clavi.ui", JSON.stringify(Object.assign(ui.get(), p))); } catch(e){} }};
 
-/* ---------- queue */
+/* ---------- fronta */
 let filter = "todo", query = "", current = null, replayDay = null, docSel = null, hl = null;
 function queueList(){
   const q = query.toLowerCase(), E = new Map(CASES.map(c => [c.id, evaluate(c)]));
@@ -503,6 +593,7 @@ function queueList(){
     if (filter === "todo" && st !== "todo") return false;
     if (filter === "done" && st === "todo") return false;
     if (filter === "unsure" && (st !== "todo" || !E.get(c.id).unsure)) return false;
+    if (filter === "disagree" && !disagree(c)) return false;
     return !q || c.id.toLowerCase().includes(q) || (c.operation || "").toLowerCase().includes(q);
   }).sort((a, b) => {
     const ua = E.get(a.id).unsure, ub = E.get(b.id).unsure;
@@ -512,7 +603,9 @@ function queueList(){
 }
 function renderQueue(){
   const all = CASES.map(c => [statusOf(c), evaluate(c).unsure]);
-  const cnt = {todo: all.filter(x => x[0] === "todo").length, unsure: all.filter(x => x[0] === "todo" && x[1]).length, done: all.filter(x => x[0] !== "todo").length, all: all.length};
+  const cnt = {todo: all.filter(x => x[0] === "todo").length, unsure: all.filter(x => x[0] === "todo" && x[1]).length, done: all.filter(x => x[0] !== "todo").length, all: all.length,
+    disagree: CASES.filter(disagree).length};
+  document.getElementById("chipDisagree").classList.toggle("hidden", !CASES.some(c => a1Of(c)));
   document.querySelectorAll("#filters .chip").forEach(ch => { const lab = ch.dataset.label || (ch.dataset.label = ch.textContent);
     ch.innerHTML = `${esc(lab)}<span class="n">${cnt[ch.dataset.f]}</span>`; });
   bumpSavedQuiet();
@@ -522,16 +615,16 @@ function renderQueue(){
   const pend = filter === "unsure" ? pendingSentences() : [];
   el.innerHTML = (pend.length ? `<div class="banner"><p>${list.length} ${list.length < 5 ? "případy čekají" : "případů čeká"} na ${pend.length} ${pend.length === 1 ? "větu" : pend.length < 5 ? "věty" : "vět"}, které našel jen model.</p><button class="btn" id="batchGo">Ověřit věty najednou</button></div>` : "")
     + list.slice(0, 400).map(c => {
-    const r = evaluate(c), st = statusOf(c);
+    const r = evaluate(c), st = statusOf(c), a = a1Of(c);
     return `<button class="qi" role="listitem" data-id="${c.id}" aria-current="${current && current.id === c.id}">
-      <span class="id">${c.id}</span>${pill(r.grade, r.unsure)}
+      <span class="id">${c.id}${c.llm_pending ? `<span class="a1tag" title="Jazykový model ještě čte">čte…</span>` : ""}${a && a.grade ? `<span class="a1tag${disagree(c) ? " diff" : ""}" title="Pravidla + strom + ML: ${a.grade}">Strom ${a.grade}</span>` : ""}</span>${pill(finalGrade(c), st === "todo" && r.unsure)}
       <span class="sub">${esc(shortOp(c.operation))}, ${c.sex || ""} ${c.age || ""}</span>
-      <span class="st">${STATUS_TXT[st]}</span></button>`;
+      <span class="st">${STATUS_TXT[st]}${st !== "todo" && rec(c.id).by ? `<span class="by"> · ${esc(rec(c.id).by)}</span>` : ""}</span></button>`;
   }).join("");
 }
 function shortOp(op){ return (op || "").replace("Pancreatoduodenectomia","Pankreatoduodenektomie").replace(" - pylorus preserving"," (PPPD)").slice(0, 46); }
 
-/* ---------- case view */
+/* ---------- detail případu */
 const STEPS = [
   {g:"V",    fact:"death",        q:"Zemřel pacient během hospitalizace?"},
   {g:"IVb",  fact:"multi_organ",  q:"Selhává víc než jeden orgán současně?", parent:"organ_failure"},
@@ -545,7 +638,7 @@ const STEPS = [
 const ORDER = ["death","organ_failure","multi_organ","procedure","ga","drugs","deviation"];
 
 function openCase(id){
-  current = CASES.find(c => c.id === id); replayDay = null; docSel = null; hl = null;
+  current = CASES.find(c => c.id === id); ui.set({caseId: id}); replayDay = null; docSel = null; hl = null;
   renderCase(); renderQueue();
   document.getElementById("main").scrollTop = 0;
 }
@@ -553,8 +646,8 @@ function renderCase(){
   const c = current, main = document.getElementById("main");
   if (!c){ main.innerHTML = `<p class="empty">Vyberte případ ve frontě vlevo.</p>`; return; }
   const r = evaluate(c, replayDay), full = evaluate(c), R = rec(c.id), m = META.get(c.id);
-  const g = r.grade, changed = Object.keys(R.overrides).length > 0;
   const isDone = R.status && R.status !== "todo";
+  const g = isDone && replayDay == null && R.grade ? R.grade : r.grade, changed = Object.keys(R.overrides).length > 0;
   const titleTxt = isDone ? (g === "0" ? "Bez komplikace" : `Stupeň ${g}`) : g === "0" ? "Bez komplikace" : `Navržený stupeň ${g}`;
   const WHY = {V:"Pacient během hospitalizace zemřel.", IVb:"Selhávalo víc orgánů současně a byla nutná orgánová podpora.",
     IVa:"Selhal jeden orgán a byla nutná orgánová podpora.", IIIb:"Komplikace vyžadovala zákrok v celkové anestezii.",
@@ -569,14 +662,16 @@ function renderCase(){
     <div>
       <h1>${c.id}</h1>
       <div class="meta"><span>${esc(c.sex || "")}, ${c.age || "?"} let</span><span>${esc(shortOp(c.operation))}</span><span>Dg. ${esc(c.dg || "")}</span><span>Hospitalizace ${D(c.admit)} až ${D(c.last)}</span></div>
+      ${a1Line(c)}
+      ${c.llm_pending ? `<div class="llmwait"><span class="spin" aria-hidden="true"></span>Lokální jazykový model ještě čte ${c.llm_pending} ${plural(c.llm_pending, "větu", "věty", "vět")}. Návrh níže je z pravidel a modelu podle významu, výsledek se doplní sám.</div>` : ""}
       <div class="flagline">${flag != null ? `Systém by na komplikaci upozornil <strong>${D(flag)}</strong>, propouštěcí zpráva vznikla ${D(c.last)}.` : "Během hospitalizace systém neupozornil na žádnou komplikaci."}</div>
     </div>
     <div class="verdict">
       <div class="big" style="background:${COLOR(g)};color:${LIGHT.has(g) ? "var(--ink)" : "#fff"}">${g}</div>
       <div class="txt"><b>${replayDay != null ? `Stav ke dni ${D(replayDay)}: ${g === "0" ? "bez komplikace" : "stupeň " + g}` : titleTxt}${r.alts.length ? " nebo " + r.alts.join(", ") : ""}</b><span>${esc(why)}</span></div>
       ${R.status && R.status !== "todo" && replayDay == null ? `<div class="acts done">
-        <div class="saved"><span class="tick" aria-hidden="true">✓</span><div><b>${R.status === "corrected" ? "Opraveno lékařem" : "Potvrzeno lékařem"}</b>
-          <span>${when(R.ts)} · ${SERVER ? "zapsáno do registru (registry.csv)" : "uloženo v tomto prohlížeči"}</span></div></div>
+        <div class="saved"><span class="tick" aria-hidden="true">✓</span><div><b>${R.status === "corrected" ? "Opraveno lékařem" : "Potvrzeno lékařem"}${R.by ? " " + esc(R.by) : ""}${R.via ? " v režimu Pravidla + strom + ML" : ""}</b>
+          <span>${when(R.ts)} · ${SERVER ? (CONFIG && CONFIG.approach1 ? "společný registr obou režimů" : "zapsáno do registru (registry.csv)") : "uloženo v tomto prohlížeči"}</span></div></div>
         <button class="btn" id="reopenBtn">Vrátit ke kontrole</button>
       </div>` : `<div class="acts">
         <button class="btn primary" id="confirmBtn" ${replayDay != null ? "disabled" : ""}>${changed ? `Uložit opravu na ${full.grade}` : `Potvrdit stupeň ${full.grade}`}</button>
@@ -596,7 +691,7 @@ function renderCase(){
     <h2>Průběh hospitalizace</h2>
     <div class="panel">
       <div class="tl" id="tl"></div>
-      <div class="legend"><span><i style="background:#3B5E59"></i>ORIM</span><span><i style="background:#8FB3AC"></i>JIP</span><span><i style="background:#DCE6E3"></i>standardní oddělení</span><span><i style="background:#2C7A74"></i>CRP</span><span><i style="background:var(--amber)"></i>teplota zvýšená</span><span>Kroužek: co se stalo. Kosočtverec: jaká léčba, barva podle stupně.</span></div>
+      <div class="legend"><span><i style="background:#1864AB"></i>ORIM</span><span><i style="background:#74C0FC"></i>JIP</span><span><i style="background:#E9ECEF"></i>standardní oddělení</span><span><i style="background:#1C7ED6"></i>CRP</span><span><i style="background:var(--amber)"></i>teplota zvýšená</span><span>Kroužek: co se stalo. Kosočtverec: jaká léčba, barva podle stupně.</span></div>
       <div class="replay"><button class="btn" id="playBtn">Přehrát hospitalizaci</button>
         <input type="range" id="replay" min="${c.admit}" max="${c.last}" value="${replayDay ?? c.last}" aria-label="Den hospitalizace">
         <output id="replayOut">${replayDay != null ? `Den ${D(replayDay)}` : "Celá hospitalizace"}</output></div>
@@ -628,7 +723,7 @@ function renderCase(){
 
 function renderStairs(c, r){
   const f = r.facts, decisiveIdx = ORDER.indexOf(r.decisive);
-  const evaluated = new Set(); // facts the tree looked at, in tree order
+  const evaluated = new Set(); // fakta, která strom posuzoval, v pořadí stromu
   for (const k of ["death","organ_failure","procedure","drugs","deviation"]){
     evaluated.add(k);
     if (k === "organ_failure" && f.organ_failure.value){ evaluated.add("multi_organ"); break; }
@@ -758,7 +853,7 @@ function renderSide(c, full){
     : `<p>Naučený model čte stejnou dokumentaci nezávisle na pravidlech. U tohoto případu nenašel žádnou další léčbu, oba přístupy se shodují.</p>`);
 }
 
-/* ---------- timeline (SVG) */
+/* ---------- časová osa (SVG) */
 function renderTimeline(c, r){
   const host = document.getElementById("tl");
   const W = Math.max(640, host.clientWidth - 32), lanes = [["Oddělení",28],["CRP",58],["Co se stalo",34],["Léčba",34]];
@@ -767,26 +862,26 @@ function renderTimeline(c, r){
   let y = top, svg = "";
   const laneY = {};
   for (const [name, h] of lanes){ laneY[name] = [y, h]; svg += `<text x="0" y="${y + h/2 + 4}" font-size="12.5" fill="var(--muted)">${name}</text><line x1="${left}" x2="${W-right}" y1="${y+h}" y2="${y+h}" stroke="var(--line)"/>`; y += h + 10; }
-  // day ticks
+  // značky dnů
   const step = (d1 - d0) > 24 ? 4 : 2;
   for (let d = d0; d <= d1; d++){ if ((d - d0) % step === 0 || d === 0) svg += `<text x="${X(d)}" y="12" text-anchor="middle" font-size="11.5" fill="${d === 0 ? "var(--ink)" : "var(--muted)"}" font-weight="${d === 0 ? 700 : 400}">${D(d)}</text>`; }
   svg += `<line x1="${X(0)}" x2="${X(0)}" y1="${top-4}" y2="${y-6}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X(0)+4}" y="${top+10}" font-size="11" fill="var(--ink)">operace</text>`;
-  // ward bands
+  // pásy oddělení
   const [wy, wh] = laneY["Oddělení"];
   const series = c.series || [];
   series.forEach((s, i) => {
     const nx = i + 1 < series.length ? series[i+1].day : s.day + 1;
     const w = (s.ward || "").toUpperCase();
-    const col = w.includes("ORIM") || w.includes("ARO") ? "#3B5E59" : w.includes("JIP") ? "#8FB3AC" : "#DCE6E3";
+    const col = w.includes("ORIM") || w.includes("ARO") ? "#1864AB" : w.includes("JIP") ? "#74C0FC" : "#E9ECEF";
     svg += `<rect x="${X(s.day)}" y="${wy+4}" width="${Math.max(2, X(nx) - X(s.day) - 1)}" height="${wh-8}" rx="3" fill="${col}"><title>${D(s.day)}: ${esc(s.ward || "")}</title></rect>`;
   });
-  // CRP + temperature
+  // CRP + teplota
   const [cy, ch] = laneY["CRP"];
   const crp = series.filter(s => s.crp != null), maxC = Math.max(150, ...crp.map(s => s.crp));
-  if (crp.length > 1) svg += `<polyline fill="none" stroke="#2C7A74" stroke-width="2" points="${crp.map(s => `${X(s.day)},${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}`).join(" ")}"/>`;
-  crp.forEach(s => svg += `<circle cx="${X(s.day)}" cy="${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}" r="3" fill="#2C7A74"><title>${D(s.day)}: CRP ${s.crp}</title></circle>`);
+  if (crp.length > 1) svg += `<polyline fill="none" stroke="#1C7ED6" stroke-width="2" points="${crp.map(s => `${X(s.day)},${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}`).join(" ")}"/>`;
+  crp.forEach(s => svg += `<circle cx="${X(s.day)}" cy="${cy + ch - 4 - (s.crp / maxC) * (ch - 10)}" r="3" fill="#1C7ED6"><title>${D(s.day)}: CRP ${s.crp}</title></circle>`);
   series.filter(s => s.temp && s.temp !== "afebrilní").forEach(s => svg += `<rect x="${X(s.day)-4}" y="${cy+2}" width="8" height="5" rx="2" fill="var(--amber)"><title>${D(s.day)}: ${s.temp}</title></rect>`);
-  // findings
+  // nálezy
   const [fy, fh] = laneY["Co se stalo"];
   const seenF = new Set();
   c.evidence.filter(e => e.kind === "finding").forEach(e => {
@@ -794,7 +889,7 @@ function renderTimeline(c, r){
     const off = replayDay != null && e.day > replayDay;
     svg += `<circle class="tlm" data-doc="${e.doc}" data-s="${e.start}" data-e="${e.end}" cx="${X(e.day)}" cy="${fy + fh/2}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="1.5" opacity="${off ? .2 : 1}" style="cursor:pointer"><title>${D(e.day)}: ${esc(e.label)}</title></circle>`;
   });
-  // treatments
+  // léčba
   const [ty, th] = laneY["Léčba"];
   const perDay = new Map();
   c.evidence.filter(e => e.kind === "treatment" && STEP_GRADE(e.step)).forEach(e => {
@@ -809,7 +904,7 @@ function renderTimeline(c, r){
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Časová osa hospitalizace ${c.id}">${svg}</svg>`;
 }
 
-/* ---------- events */
+/* ---------- události */
 let playTimer = null;
 function bindCase(c, full){
   const main = document.getElementById("main");
@@ -854,11 +949,11 @@ function bindCase(c, full){
   if (cb) cb.onclick = () => {
     const R = rec(c.id);
     if (Object.keys(R.overrides).length){ box.classList.add("show"); document.getElementById("reason").focus(); return; }
-    Object.assign(R, {status:"confirmed", grade: full.grade, ts: new Date().toISOString()}); store.set(DB);
+    Object.assign(R, {status:"confirmed", grade: full.grade, ts: new Date().toISOString(), by: DOCTOR}); delete R.via; store.set(DB);
     saveDecision(c); afterDecision(c, `${c.id}: stupeň ${full.grade} potvrzen`);
   };
   const ro = document.getElementById("reopenBtn");
-  if (ro) ro.onclick = () => { const R = rec(c.id); R.status = "todo"; delete R.grade; delete R.reason; store.set(DB); saveDecision(c);
+  if (ro) ro.onclick = () => { const R = rec(c.id); R.status = "todo"; delete R.grade; delete R.reason; delete R.by; delete R.via; store.set(DB); saveDecision(c);
     renderCase(); renderQueue(); toast(`${c.id} je zase ke kontrole.`); };
   const rb = document.getElementById("resetBtn");
   if (rb) rb.onclick = () => { rec(c.id).overrides = {}; rec(c.id).status = "todo"; store.set(DB); renderCase(); renderQueue(); };
@@ -866,7 +961,7 @@ function bindCase(c, full){
   document.getElementById("saveCorrect").onclick = () => {
     const reason = document.getElementById("reason").value;
     if (!reason){ toast("Vyberte důvod opravy."); return; }
-    Object.assign(rec(c.id), {status:"corrected", grade: full.grade, reason, note: document.getElementById("note").value, ts: new Date().toISOString()});
+    Object.assign(rec(c.id), {status:"corrected", grade: full.grade, reason, note: document.getElementById("note").value, ts: new Date().toISOString(), by: DOCTOR}); delete rec(c.id).via;
     store.set(DB); saveDecision(c); afterDecision(c, `${c.id}: oprava na ${full.grade} uložena`);
   };
 }
@@ -900,17 +995,18 @@ async function saveDecision(c){
   if (!SERVER) return;
   const R = rec(c.id);
   try { await fetch("/api/decision", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({case: c.id, status: R.status || "todo", grade: R.grade, system_grade: (META.get(c.id) || {}).autoGrade,
-      reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts})}); }
+    body: JSON.stringify({case: c.id, source_id: c.source_id || c.id, status: R.status || "todo", grade: R.grade, system_grade: (META.get(c.id) || {}).autoGrade,
+      reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts, by: R.by || ""})}); }
   catch(e){ toast("Nepodařilo se zapsat do registru na serveru. Rozhodnutí zůstává uložené v prohlížeči."); }
 }
 function afterDecision(c, msg){
+  if (!DOCTOR) msg += " (bez jména lékaře – doplňte ho " + (EMBED ? "v levém menu" : "nahoře") + ")";
   const left = CASES.filter(x => statusOf(x) === "todo").length;
   toast(`${msg} → přesunuto do Hotovo. Zbývá ${left} ke kontrole.`, {label: "Zpět k případu", fn: () => { navC.onclick(); filter = "all";
     document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all")); openCase(c.id); }});
   nextCase(c);
 }
-/* what has been saved: one line in the header, the full list in Přehled */
+/* co bylo uloženo: jeden řádek v hlavičce, úplný seznam v Přehledu */
 function savedCounts(){
   const cases = CASES.filter(c => statusOf(c) !== "todo").length;
   let sent = Object.keys(DB.__batch || {}).length;
@@ -927,17 +1023,17 @@ function bumpSaved(){
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 
-/* ---------- overview */
+/* ---------- přehled */
 function renderOverview(){
   const res = CASES.map(c => ({c, r: evaluate(c), st: statusOf(c)}));
-  const n = res.length, counts = {}; GRADES.forEach(g => counts[g] = 0); res.forEach(x => counts[x.r.grade]++);
+  const n = res.length, counts = {}; GRADES.forEach(g => counts[g] = 0); res.forEach(x => counts[finalGrade(x.c)]++);
   const done = res.filter(x => x.st !== "todo").length, corrected = res.filter(x => x.st === "corrected").length;
-  const unsure = res.filter(x => x.r.unsure).length;
+  const unsure = res.filter(x => x.r.unsure && x.st === "todo").length;
   const withReg = res.filter(x => x.c.registry);
   const agree = withReg.filter(x => x.c.registry.grade === x.r.grade).length;
   const leads = res.map(x => META.get(x.c.id).flag != null ? x.c.last - META.get(x.c.id).flag : null).filter(v => v != null).sort((a,b)=>a-b);
   const med = leads.length ? leads[Math.floor(leads.length/2)] : null;
-  const major = res.filter(x => SEV(x.r.grade) >= SEV("IIIa")).length;
+  const major = res.filter(x => SEV(finalGrade(x.c)) >= SEV("IIIa")).length;
   const reasons = {}; res.filter(x => x.st === "corrected").forEach(x => { const k = rec(x.c.id).reason || "bez důvodu"; reasons[k] = (reasons[k] || 0) + 1; });
   const byFact = {}; res.forEach(x => Object.keys(rec(x.c.id).overrides).forEach(k => byFact[k] = (byFact[k] || 0) + 1));
   const factName = {death:"Úmrtí",organ_failure:"Selhání orgánu",multi_organ:"Víc orgánů",procedure:"Zákrok",ga:"Celková anestezie",drugs:"Léčba nad rámec stupně I",deviation:"Odchylka od průběhu"};
@@ -951,6 +1047,7 @@ function renderOverview(){
       <div class="panel kpi"><b>${unsure}</b><span>případů, kde systém žádá doplnění údaje</span></div>
       <div class="panel kpi"><b>${med != null ? med + " dní" : "–"}</b><span>medián: o kolik dřív systém upozornil než propouštěcí zpráva</span></div>
     </div>
+    ${compareHTML()}
     ${learnHTML()}
     ${historyHTML()}
     <section id="batch"><h2>Věty k ověření</h2>
@@ -968,8 +1065,36 @@ function renderOverview(){
     </section>
     <section><h2>Návrhy na úpravu slovníku</h2>
       <div class="panel box">${lexiconHTML()}</div>
-    </section>`;
+    </section>
+    ${resetHTML()}`;
 }
+/* ---------- „Začít znovu“: prázdný systém pro ukázku; server vše archivuje, nic se nemaže */
+function resetHTML(){
+  if (!SERVER || !CONFIG) return "";
+  return `<section id="reset"><h2>Začít znovu</h2><div class="panel box resetbox">
+    <p>Pro ukázku nebo prezentaci: odstraní všechny nahrané případy, rozhodnutí lékařů a historii v obou režimech, aby aplikace byla jako nová. Nic se nemaže natrvalo, vše se přesune do složky <code>archiv</code> vedle aplikace a dá se vrátit.</p>
+    <div id="resetAsk"><button class="btn" type="button" data-reset="ask">Vyprázdnit aplikaci…</button></div>
+    <div id="resetConfirm" class="hidden">
+      <label class="chk"><input type="checkbox" id="resetKnow" checked> Zapomenout i to, co se systém naučil od lékařů (${(CONFIG.knowledge || {}).total || 0} ${plural((CONFIG.knowledge || {}).total || 0, "ověřená věta", "ověřené věty", "ověřených vět")})</label>
+      <div class="row"><button class="btn danger" type="button" data-reset="go">Ano, vyprázdnit oba režimy</button>
+        <button class="btn" type="button" data-reset="cancel">Zrušit</button></div>
+    </div></div></section>`;
+}
+function forgetLocal(){
+  try { localStorage.removeItem("clavi.v1"); localStorage.removeItem("clavi.ui"); localStorage.setItem("clavi.epoch", CONFIG.epoch || "0"); } catch(e){}
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-reset]"); if (!b) return;
+  const ask = document.getElementById("resetAsk"), conf = document.getElementById("resetConfirm");
+  if (b.dataset.reset === "ask"){ ask.classList.add("hidden"); conf.classList.remove("hidden"); return; }
+  if (b.dataset.reset === "cancel"){ conf.classList.add("hidden"); ask.classList.remove("hidden"); return; }
+  b.disabled = true; b.textContent = "Vyprazdňuji…";
+  try {
+    const out = await (await fetch("/api/reset", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({knowledge: document.getElementById("resetKnow").checked})})).json();
+    CONFIG.epoch = out.epoch; forgetLocal(); location.replace(location.pathname + location.search);
+  } catch(e){ b.disabled = false; b.textContent = "Ano, vyprázdnit oba režimy"; toast("Vyprázdnění se nepodařilo, server neodpovídá."); }
+});
 function lexiconProposals(){
   const agg = new Map();
   for (const id in DB){
@@ -991,7 +1116,7 @@ const STEP_CZ = st => st === "V" ? "úmrtí (V)" : st.startsWith("IV") ? `orgán
   : st === "III:CA" ? "zákrok v celkové anestezii (IIIb)" : st === "III:LA" ? "zákrok bez celkové anestezie (IIIa)" : st.startsWith("III") ? "zákrok (III)"
   : st === "II" ? "léčba nad rámec stupně I (II)" : st === "I" ? "základní opatření (I)" : st;
 function pendingSentences(){
-  // decisive sentences that only a model found, grouped: the doctor verifies each sentence once for all cases
+  // rozhodující věty, které našel jen model, seskupené: lékař ověří každou větu jednou pro všechny případy
   const m = new Map();
   for (const c of CASES){
     if (statusOf(c) !== "todo") continue;
@@ -1040,7 +1165,7 @@ function exportCSV(){
   } catch(e){ toast("Export do registru stažen."); }
 }
 
-/* ---------- wiring */
+/* ---------- propojení ovládacích prvků */
 document.getElementById("filters").onclick = e => {
   const b = e.target.closest("[data-f]"); if (!b) return;
   filter = b.dataset.f; document.querySelectorAll("#filters .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderQueue();
@@ -1092,8 +1217,7 @@ async function uploadFiles(files){
       const res = await fetch("/api/analyse", {method: "POST", headers: {"Content-Type": "application/xml", "X-Filename": encodeURIComponent(f.name)}, body: await f.arrayBuffer()});
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || res.status);
-      let id = out.id, k = 2; while (CASES.some(x => x.id === id)) id = `${out.id}-${k++}`;
-      Object.assign(out, {id, origin: "upload", similar: out.similar || [], ml: out.ml || []});
+      Object.assign(out, {origin: "upload", similar: out.similar || [], ml: out.ml || []});
       addCases([out]); st.done.push(out);
     } catch(err){ st.errors.push(f.name); }
     draw();
@@ -1106,7 +1230,8 @@ async function uploadFiles(files){
       const major = st.done.filter(c => SEV(evaluate(c).grade) >= SEV("IIIa")).length, uns = st.done.filter(c => evaluate(c).unsure).length;
       lastBatch = st.done.map(c => c.id);
       showView("overview");
-      toast(`Zpracováno ${st.done.length}: ${major} ${plural(major, "závažná komplikace", "závažné komplikace", "závažných komplikací")}, ${uns} ke kontrole s nejistotou.`);
+      const waiting = st.done.filter(c => c.llm_pending).length;
+      toast(`Zpracováno ${st.done.length}: ${major} ${plural(major, "závažná komplikace", "závažné komplikace", "závažných komplikací")}, ${uns} ke kontrole s nejistotou.${waiting ? ` Jazykový model ještě dočítá ${waiting} ${plural(waiting, "případ", "případy", "případů")} na pozadí.` : ""}`);
     }
   }, 900);
 }
@@ -1116,7 +1241,7 @@ function resetDrop(){
 }
 let lastBatch = [];
 
-/* ---------- learning from doctors (server mode) */
+/* ---------- učení od lékařů (režim se serverem) */
 let knowledgeDirty = false, lastChanges = null;
 async function teach(fb){
   if (!SERVER || !fb.quote) return;
@@ -1124,13 +1249,36 @@ async function teach(fb){
     const res = await fetch("/api/feedback", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(fb)});
     const out = await res.json();
     if (res.ok && CONFIG){ CONFIG.knowledge = out.knowledge; if (out.changed) knowledgeDirty = true; }
-  } catch(e){ /* the decision stays saved in this browser */ }
+  } catch(e){ /* rozhodnutí zůstane uložené v tomto prohlížeči */ }
+}
+const A1_STATUS = {auto: "automaticky", review: "k posouzení lékařem", corrected: "opraveno", confirmed: "potvrzeno"};
+function a1Line(c){
+  const a = a1Of(c); if (!a || !a.grade) return "";
+  const same = !disagree(c), d = a.doctor && !fromClaviDecision(a.doctor) ? a.doctor : null;
+  return `<div class="a1line"><span class="a1lab">Pravidla + strom + ML:</span> ${pill(a.grade)}
+    <span>${esc(A1_STATUS[a.status] || a.status || "")}${a.p_correct != null ? ` · odhad správnosti ${Math.round(a.p_correct * 100)} %` : ""}</span>
+    <span class="${same ? "agree" : "differ"}">${same ? "✓ stejný stupeň jako zde" : `⚠ liší se od návrhu zde (${evaluate(c).grade})`}</span>
+    ${d ? `<span class="a1doc">Lékař v režimu Pravidla + strom + ML: ${esc(d.user || "")} ${d.action === "confirmed" ? "potvrdil" : d.action === "undone" ? "vrátil" : "změnil na"} ${d.grade ? esc(d.grade) : ""}</span>` : ""}</div>`;
+}
+function compareHTML(){
+  const both = CASES.filter(c => a1Of(c) && a1Of(c).grade);
+  if (!both.length) return "";
+  const diff = both.filter(disagree), same = both.length - diff.length;
+  const near = diff.filter(c => Math.abs(SEV(a1Of(c).grade) - SEV(evaluate(c).grade)) === 1).length;
+  return `<section id="compare"><h2>Porovnání dvou režimů</h2><div class="panel box">
+    <div class="facts" style="display:flex;gap:28px;flex-wrap:wrap">
+      <div><b class="big">${Math.round(100 * same / both.length)} %</b><span> shoda (${same} z ${both.length})</span></div>
+      <div><b class="big">${diff.length}</b><span> ${plural(diff.length, "případ se liší", "případy se liší", "případů se liší")}${diff.length ? `, z toho ${near} o jeden stupeň` : ""}</span></div></div>
+    <p style="color:var(--muted);margin:10px 0 0">Oba režimy čtou stejnou dokumentaci jinou metodou. Kde se shodnou, je stupeň spolehlivější; kde se liší, rozhoduje lékař. Rozhodnutí se ukládá do společného registru a vidí ho oba režimy.</p>
+    ${diff.length ? `<table class="t" style="margin-top:12px"><tr><th>Případ</th><th>Pravidla + strom + ML</th><th>Slovník + embeddingy + LLM</th><th>Rozhodnutí lékaře</th><th></th></tr>${diff.slice(0, 40).map(c => { const R = rec(c.id);
+      return `<tr><td>${esc(c.id)}</td><td>${pill(a1Of(c).grade)}</td><td>${pill(evaluate(c).grade)}</td><td>${R.status && R.status !== "todo" ? pill(R.grade) : "čeká"}</td><td><button class="btn" data-open-case="${esc(c.id)}">Otevřít</button></td></tr>`; }).join("")}</table>` : ""}
+  </div></section>`;
 }
 function historyHTML(){
   const rows = [];
   for (const c of CASES){
     const R = rec(c.id);
-    if (R.status && R.status !== "todo") rows.push({ts: R.ts, id: c.id, what: R.status === "corrected" ? `Stupeň opraven na ${R.grade}${R.reason ? ` (${R.reason})` : ""}` : `Stupeň ${R.grade} potvrzen`, where: SERVER ? "registry.csv" : "prohlížeč"});
+    if (R.status && R.status !== "todo") rows.push({ts: R.ts, id: c.id, by: R.by, what: (R.status === "corrected" ? `Stupeň opraven na ${R.grade}${R.reason ? ` (${R.reason})` : ""}` : `Stupeň ${R.grade} potvrzen`) + (R.via ? " v režimu Pravidla + strom + ML" : ""), where: SERVER ? (CONFIG && CONFIG.approach1 ? "společný registr" : "registry.csv") : "prohlížeč"});
     for (const [k, f] of Object.entries(R.fb || {})) rows.push({ts: f.ts, id: c.id, what: `${{ok: "Věta potvrzena", notcomp: "Není komplikace", misread: "Špatně přečteno"}[f.v] || f.v}: „${(f.quote || f.text || "").slice(0, 70)}“`, where: SERVER ? "knowledge.json" : "prohlížeč"});
     for (const e of c.evidence) if (e.label === "Doplněno lékařem") rows.push({ts: e.verified_ts, id: c.id, what: `Doplněn doklad (${STEP_CZ(e.step)}): „${e.quote.slice(0, 60)}“`, where: SERVER ? "knowledge.json" : "prohlížeč"});
   }
@@ -1138,7 +1286,7 @@ function historyHTML(){
   rows.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
   return `<section id="history"><h2>Historie rozhodnutí</h2><div class="panel box">${rows.length
     ? `<p>${SERVER ? "Vše je uložené na tomto počítači: potvrzené stupně v souboru registry.csv (to je export do registru), rozhodnutí o větách v knowledge.json. Nic se neodesílá mimo nemocnici." : "Rozhodnutí jsou uložená v tomto prohlížeči. Pro sdílené uložení spusťte Clavi přes lokální server."}</p>
-       <table class="t"><tr><th>Kdy</th><th>Případ</th><th>Rozhodnutí</th><th>Uloženo</th></tr>${rows.slice(0, 60).map(x => `<tr><td>${esc(when(x.ts))}</td><td>${CASES.some(c => c.id === x.id) ? `<button class="linkbtn" data-open-case="${esc(x.id)}">${esc(x.id)}</button>` : esc(x.id)}</td><td>${esc(x.what)}</td><td>${esc(x.where)}</td></tr>`).join("")}</table>`
+       <table class="t"><tr><th>Kdy</th><th>Případ</th><th>Rozhodnutí</th><th>Lékař</th><th>Uloženo</th></tr>${rows.slice(0, 60).map(x => `<tr><td>${esc(when(x.ts))}</td><td>${CASES.some(c => c.id === x.id) ? `<button class="linkbtn" data-open-case="${esc(x.id)}">${esc(x.id)}</button>` : esc(x.id)}</td><td>${esc(x.what)}</td><td>${esc(x.by || "—")}</td><td>${esc(x.where)}</td></tr>`).join("")}</table>`
     : `<p>Zatím žádné rozhodnutí. Potvrzené stupně a ověřené věty se objeví tady i s tím, kam se uložily.</p>`}</div></section>`;
 }
 function learnHTML(){
@@ -1183,7 +1331,7 @@ async function reanalyseAll(){
   toast(changes.length ? `Nové znalosti změnily stupeň u ${changes.length} ${plural(changes.length, "případu", "případů", "případů")}.` : "Přepočítáno, stupně beze změny.");
 }
 
-/* ---------- doctor adds a missing fact by selecting text */
+/* ---------- lékař doplní chybějící fakt výběrem textu */
 const ADD_STEPS = [["I", "Základní opatření (I)", "I"], ["II", "Léčba nad rámec stupně I (II)", "II"], ["III:LA", "Zákrok bez celkové anestezie (IIIa)", "IIIa"],
   ["III:CA", "Zákrok v celkové anestezii (IIIb)", "IIIb"], ["IV:plíce", "Ventilace, selhání plic (IV)", "IVa"], ["IV:ledviny", "Eliminační metoda, selhání ledvin (IV)", "IVa"],
   ["IV:oběh", "Vazopresory, selhání oběhu (IV)", "IVa"], ["V", "Úmrtí (V)", "V"]];
@@ -1197,7 +1345,7 @@ document.addEventListener("mouseup", e => {
   const d = current.docs.find(x => x.id === docSel); if (!d) return;
   const flat = d.text.replace(/\s+/g, " "), at = flat.indexOf(txt);
   if (at < 0){ pop.classList.add("hidden"); return; }
-  let start = 0, k = 0;                 // map the position in the flattened text back to the original text
+  let start = 0, k = 0;                 // převést pozici ve zploštělém textu zpět na původní text
   for (let i = 0; i < d.text.length && k < at; i++){ if (/\s/.test(d.text[i]) && /\s/.test(d.text[i + 1] || "")) continue; k++; start = i + 1; }
   selInfo = {doc: d.id, day: d.day, quote: txt, start, end: Math.min(d.text.length, start + txt.length)};
   const r = sel.getRangeAt(0).getBoundingClientRect();
@@ -1220,7 +1368,7 @@ document.getElementById("selPop").onclick = e => {
 
 const navC = document.getElementById("navCases"), navO = document.getElementById("navOverview");
 function showView(v){
-  const empty = !CASES.length; if (empty) v = "start";
+  const empty = !CASES.length; if (empty) v = "start"; else ui.set({view: v});
   document.getElementById("viewStart").classList.toggle("hidden", v !== "start");
   document.getElementById("viewCases").classList.toggle("hidden", v !== "cases");
   document.getElementById("viewOverview").classList.toggle("hidden", v !== "overview");
@@ -1228,7 +1376,7 @@ function showView(v){
   document.getElementById("exportBtn").classList.toggle("hidden", empty);
   document.getElementById("saveState").classList.toggle("hidden", empty); bumpSavedQuiet();
   document.getElementById("uploadBtn").classList.toggle("hidden", v === "start");
-  navC.toggleAttribute("aria-current", v === "cases"); navO.toggleAttribute("aria-current", v === "overview");
+  for (const [b, on] of [[navC, v === "cases"], [navO, v === "overview"]]) on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   if (v === "cases"){ renderQueue(); if (!current){ const l = queueList(); if (l.length) openCase(l[0].id); else renderCase(); } }
   if (v === "overview") renderOverview();
 }
@@ -1255,14 +1403,75 @@ navO.onclick = () => showView("overview");
 document.getElementById("saveState").onclick = () => { showView("overview"); const h = document.getElementById("history"); if (h) h.scrollIntoView({behavior: "smooth", block: "start"}); };
 window.addEventListener("resize", () => { if (current) renderTimeline(current, evaluate(current, replayDay)); });
 
-/* decisions made earlier in this browser (also before the server was used) are copied to the server once */
+/* sdílený registr s přístupem 1: nové případy z přístupu 1 a rozhodnutí lékařů, která tam vznikla */
+const fromClaviDecision = d => d.via === "clavi" || String(d.user || "").startsWith("Clavi");
+function applyShared(c){
+  const a = a1Of(c), d = a && a.doctor;
+  if (!d) return false;
+  const R = rec(c.id); if (R.sharedTs === d.timestamp) return false;
+  const fromClavi = fromClaviDecision(d);
+  if (fromClavi && (R.status || "todo") !== "todo"){ R.sharedTs = d.timestamp; return false; }   // vrací se naše vlastní rozhodnutí
+  R.sharedTs = d.timestamp;
+  if (d.action === "undone"){ if (R.via) { R.status = "todo"; delete R.grade; delete R.via; } }
+  else {
+    const fin = d.action === "confirmed" ? a.grade : d.grade;
+    if (!R.ts || String(d.timestamp) > String(R.ts)){
+      Object.assign(R, {status: fin === evaluate(c).grade ? "confirmed" : "corrected", grade: fin, ts: d.timestamp, reason: d.reason || ""},
+                    fromClavi ? {by: d.user || R.by || ""} : {via: "approach1", by: d.user || ""});
+    }
+  }
+  store.set(DB); return true;
+}
+async function syncShared(first){
+  if (!SERVER || !CONFIG || busy) return;
+  try {
+    const out = await (await fetch("/api/cases")).json();
+    if (out.epoch && CONFIG.epoch && out.epoch !== CONFIG.epoch){ CONFIG.epoch = out.epoch; forgetLocal(); location.replace(location.pathname + location.search); return; }
+    if (typeof out.doctor === "string" && out.doctor !== DOCTOR) setDoctor(out.doctor, false);
+    const bySrc = new Map(CASES.filter(c => c.origin === "upload").map(c => [c.source_id, c]));
+    const fresh = []; let changed = false;
+    for (const r of out.cases || []){
+      const c = bySrc.get(r.source_id);
+      if (!c){ fresh.push(Object.assign(r, {origin: "upload", similar: r.similar || [], ml: r.ml || []})); continue; }
+      if (r.llm_rev && r.llm_rev !== c.llm_rev){            // lokální LLM dočetl tento případ na pozadí
+        const before = evaluate(c).grade;
+        Object.assign(c, {evidence: r.evidence, ml: r.ml || [], docs: r.docs, series: r.series, grade_system: r.grade_system, llm_rev: r.llm_rev});
+        indexCase(c); changed = true;
+        const after = evaluate(c).grade;
+        if (!first) toast(after !== before ? `Jazykový model dočetl ${c.id}: návrh se změnil z ${before} na ${after}.` : `Jazykový model dočetl ${c.id}, návrh ${after} beze změny.`,
+          after !== before ? {label: "Otevřít", fn: () => { showView("cases"); openCase(c.id); }} : null);
+      }
+      if ((c.llm_pending || 0) !== (r.llm_pending || 0)){ c.llm_pending = r.llm_pending || 0; changed = true; }
+      if (JSON.stringify(c.approach1) !== JSON.stringify(r.approach1)){ c.approach1 = r.approach1; changed = true; }
+      changed = applyShared(c) || changed;
+    }
+    if (fresh.length){ addCases(fresh); fresh.forEach(applyShared); changed = true;
+      if (!first) toast(`${fresh.length} ${plural(fresh.length, "nový případ", "nové případy", "nových případů")} z režimu Pravidla + strom + ML: ${fresh.slice(0, 3).map(c => c.id).join(", ")}`); }
+    if (changed && !first){
+      if (startVisible()) showView("overview");
+      else { renderQueue(); if (!document.getElementById("viewOverview").classList.contains("hidden")) renderOverview(); else if (current) renderCase(); }
+    }
+  } catch(e){}
+}
+async function loadA1ForDemo(){
+  if (!SERVER || !CONFIG || !CONFIG.approach1) return;
+  const demo = CASES.filter(c => c.origin === "demo" && !c.approach1);
+  for (let i = 0; i < demo.length; i += 100){
+    try {
+      const out = await (await fetch("/api/approach1", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ids: demo.slice(i, i + 100).map(c => c.source_id || c.id)})})).json();
+      for (const c of demo.slice(i, i + 100)){ const a = out.items[c.source_id || c.id]; if (a){ c.approach1 = a; applyShared(c); } }
+    } catch(e){ return; }
+  }
+}
+/* rozhodnutí z dřívějška v tomto prohlížeči (i před použitím serveru) se jednou zkopírují na server */
 async function syncLocal(){
   let n = 0;
   for (const [id, R] of Object.entries(DB)){
     if (id.startsWith("__") || !R) continue;
     if (R.status && R.status !== "todo"){
       try { await fetch("/api/decision", {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({case: id, status: R.status, grade: R.grade, reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts})}); n++; } catch(e){}
+        body: JSON.stringify({case: id, status: R.status, grade: R.grade, reason: R.reason || "", note: R.note || "", overrides: R.overrides || {}, ts: R.ts, by: R.by || "", from_approach1: !!R.via})}); n++; } catch(e){}
     }
     for (const f of Object.values(R.fb || {})) if (f.quote && f.step) { await teach({quote: f.quote, step: f.step, verdict: f.v, case: id, source: f.source}); n++; }
   }
@@ -1279,18 +1488,52 @@ function loadDemo(){
     sc.onload = () => {
       if (window.CALIB && !(CONFIG && CONFIG.calib)) CALIB = window.CALIB;
       addCases((window.CASES || []).map(c => Object.assign(c, {origin: "demo"})));
-      window.CASES = null; done();
+      window.CASES = null; ui.set({demo: true}); loadA1ForDemo().then(() => { if (!startVisible()) { renderQueue(); if (current) renderCase(); if (!document.getElementById("viewOverview").classList.contains("hidden")) renderOverview(); } }); done();
     };
     sc.onerror = () => { toast("Ukázková data nejsou k dispozici (chybí data.js)."); done(); };
     document.body.appendChild(sc);
   });
 }
+/* odkaz ze společné aplikace („Otevřít v Clavi“) přijde jako #case=<id>; rámec se znovu nenačítá */
+function openFromHash(){
+  const m = /case=([^&]+)/.exec(location.hash); if (!m) return;
+  const id = decodeURIComponent(m[1]), c = CASES.find(x => x.id === id || x.source_id === id);
+  if (c){ showView("cases"); openCase(c.id); }
+}
+window.addEventListener("hashchange", openFromHash);
+(() => {
+  const inp = document.getElementById("docName");
+  if (EMBED){ inp.readOnly = true; inp.title = "Jméno lékaře se mění v levém menu aplikace"; inp.placeholder = "vyplňte v levém menu"; }
+  else inp.addEventListener("change", () => setDoctor(inp.value, true));
+})();
 (async () => {
   if (SERVER){
     try { CONFIG = await (await fetch("/api/config")).json(); if (CONFIG.calib) CALIB = CONFIG.calib; } catch(e){ CONFIG = null; }
+    if (CONFIG){                     // the app was emptied ("Začít znovu") since this browser last saw it
+      let seen = null; try { seen = localStorage.getItem("clavi.epoch"); } catch(e){}
+      if (seen !== (CONFIG.epoch || "0")){
+        if (seen === null && (CONFIG.epoch || "0") === "0") { try { localStorage.setItem("clavi.epoch", "0"); } catch(e){} }   // první návštěva, nikdy nevyprázdněno
+        else { forgetLocal(); DB = store.get(); }
+      }
+    }
+    if (CONFIG) setDoctor(CONFIG.doctor || "", false); else document.querySelector(".docname").classList.add("hidden");
     if (CONFIG) syncLocal();
-    showView("start");
+    const saved = ui.get();
+    if (saved.demo) await loadDemo();
+    try {
+      const prev = await (await fetch("/api/cases")).json();
+      addCases((prev.cases || []).map(c => Object.assign(c, {origin: "upload", similar: c.similar || [], ml: c.ml || []})));
+    } catch(e){}
+    CASES.forEach(applyShared);
+    if (CONFIG){ await syncShared(true); setInterval(() => syncShared(false), CONFIG.approach1 || CONFIG.llm ? 4000 : 15000); }
+    if (CASES.length){
+      if (saved.caseId && CASES.some(c => c.id === saved.caseId)) current = CASES.find(c => c.id === saved.caseId);
+      showView(saved.view || "overview");
+      if (current && (saved.view || "overview") === "cases"){ renderCase(); renderQueue(); }
+    } else showView("start");
+    openFromHash();
   } else {
+    document.querySelector(".docname").classList.add("hidden");
     document.getElementById("demoLine").classList.add("hidden");
     await loadDemo(); showView("cases");
   }

@@ -1,5 +1,5 @@
 """
-Clavi – webová aplikace pro lékaře (dva modely: Model A a Model B / Clavi).
+Clavi – webová aplikace pro lékaře (pooperační komplikace podle Clavien–Dindo).
 
     streamlit run dashboard/app.py
 
@@ -31,105 +31,12 @@ from cd_tree import ORGAN_FACTS, GRADE_I_FACTS, GRADE_II_FACTS  # noqa: E402
 from early_warning import summary as ew_summary, lab_values  # noqa: E402
 from risk import risk_profile  # noqa: E402
 import registry as REG  # noqa: E402
-import clavi_view as CV  # noqa: E402  (stránka výsledku Modelu B ve tvaru původní aplikace Clavi)
-try:
-    import clavi_adapter as CLAVI  # noqa: E402
-    from clavi_adapter import analyze_clavi, recompute_clavi  # noqa: E402
-    CLAVI_ERR = None
-except Exception as _e:                      # chybí složka clavi/ nebo knihovna
-    analyze_clavi = recompute_clavi = CLAVI = None
-    CLAVI_ERR = str(_e)
 
 st.set_page_config(page_title="Clavi", page_icon="🩺", layout="wide")
 CFG_PATH = Path(os.environ.get("CDC_CONFIG", ROOT / "config.yaml"))
 cfg = load_config(CFG_PATH)
 UPLOADS = Path(cfg["paths"]["work"]) / "uploads"
-
-# ---- dva modely: každý má vlastní výpočet, registr pacientů a audit log; design je společný
-ENGINES = {
-    "A": {"name": "Model A — Rozhodovací strom + strojové učení",
-          "desc": "Ručně zakódovaný rozhodovací strom Clavien–Dindo nad fakty s citacemi. Kontroluje ho soubor "
-                  "modelů strojového učení (pořadová regrese, Random Forest, LightGBM, textový model, podobní pacienti) "
-                  "a odhad správnosti z jejich shody.",
-          "registry": "data/registry", "corrections": cfg["paths"]["corrections"],
-          "steps": ["Předzpracování dokumentace", "Hledání faktů s citacemi", "Rozhodovací strom Clavien–Dindo",
-                    "Nezávislé modely a nejistota"]},
-    "B": {"name": "Model B — Clavi: pravděpodobnostní strom",
-          "desc": "Samostatný model Clavi: vlastní slovník pravidel a znalosti od lékařů, naučený model jazyka léčby "
-                  "a pravděpodobnost stupně počítaná přes rozhodovací strom (parametry z calib.json). "
-                  "Volitelně významová vrstva a lokální LLM (config.yaml → clavi).",
-          "registry": "data/registry_clavi", "corrections": "data/corrections_clavi.jsonl",
-          "steps": ["Předzpracování dokumentace", "Clavi: pravidla, slovník a znalosti lékařů",
-                    "Clavi: rozhodovací strom + pravděpodobnost", "Clavi: model jazyka léčby (druhý názor)"]},
-}
-EK = "A"                       # aktivní model (nastaví engine_switch)
-ECFG = cfg
-
-
-def set_engine(k: str):
-    global EK, ECFG
-    EK = k
-    ECFG = {**cfg, "paths": {**cfg["paths"], "registry": str(ROOT / ENGINES[k]["registry"]),
-                             "corrections": str(ROOT / ENGINES[k]["corrections"])}}
-
-
-def run_engine(path, overrides=None):
-    if EK == "B":
-        if analyze_clavi is None:
-            raise RuntimeError(f"Model B (Clavi) není dostupný: {CLAVI_ERR}")
-        return analyze_clavi(path, cfg, overrides=overrides, options=OPTIONS)
-    return analyze(path, cfg, overrides=overrides, options=OPTIONS)
-
-
-def rerun_engine(base, overrides):
-    if base.get("engine") == "clavi":
-        return recompute_clavi(base, overrides, cfg) if "_raw" in base else base
-    return recompute(base, overrides, cfg)
-
-
-def engine_switch():
-    """Přepínač modelů nahoře na stránce – oba modely mají stejný design, liší se výsledky."""
-    ss = st.session_state
-    keys = list(ENGINES)
-    sel = st.radio("Model", keys, index=keys.index(ss.get("engine", "A")), horizontal=True,
-                   format_func=lambda k: ENGINES[k]["name"], key="engine_w", label_visibility="collapsed",
-                   on_change=lambda: ss.update(engine=ss.engine_w))
-    ss["engine"] = sel
-    set_engine(sel)
-    st.markdown(f'<div class="engdesc">{ENGINES[sel]["desc"]}</div>', unsafe_allow_html=True)
-    if sel == "B" and CLAVI_ERR:
-        st.error(f"Model B (Clavi) nelze načíst: {CLAVI_ERR}")
-    elif sel == "B":
-        clavi_status_bar()
-
-
-def clavi_status_bar():
-    """Které vrstvy Clavi právě běží (pravidla, znalosti lékařů, model jazyka léčby, významová vrstva, LLM)."""
-    with st.spinner("Načítám vrstvy Clavi (významová vrstva se poprvé počítá několik minut)…"):
-        stt = CLAVI.status(cfg)
-    def chip(ok, text, why=None, off=False):
-        col = ("#2b8a3e", "#ebfbee") if ok else (("#868e96", "#f1f3f5") if off else ("#c92a2a", "#fff5f5"))
-        mark = "✓" if ok else ("–" if off else "✗")
-        tip = f' title="{why}"' if why else ""
-        return (f'<span{tip} style="display:inline-block;margin:2px 6px 2px 0;padding:3px 10px;border-radius:12px;'
-                f'font-size:13px;font-weight:600;color:{col[0]};background:{col[1]}">{mark} {text}</span>')
-    k = stt["knowledge"]
-    html = (chip(True, "pravidla + slovník") + chip(True, f"znalosti lékařů ({k['total']})")
-            + chip(stt["model"], "model jazyka léčby", stt["model_error"])
-            + chip(stt["sem"], f"významová vrstva{' · ' + stt['sem_model'] if stt['sem_model'] else ''}",
-                   stt["sem_error"], off=not stt["sem_model"])
-            + chip(stt["llm"], f"lokální LLM{' · ' + stt['llm_model'] if stt['llm_model'] else ''}",
-                   stt["llm_error"], off=not stt["llm_model"])
-            + chip(stt["calib"], "kalibrace pravděpodobnosti"))
-    c1, c2 = st.columns([6, 1])
-    c1.markdown(html, unsafe_allow_html=True)
-    if c2.button("Znovu načíst", key="clavi_reload", help="Např. po spuštění Ollamy nebo instalaci knihoven"):
-        CLAVI.reload(cfg)
-        st.rerun()
-    for name, err in (("Významová vrstva", stt["sem_error"]), ("Lokální LLM", stt["llm_error"]),
-                      ("Model jazyka léčby", stt["model_error"])):
-        if err:
-            st.caption(f"⚠ {name} je vypnutá: {err}")
+CORR = Path(cfg["paths"]["corrections"])
 
 GRADE_COLOR = {"0": "#2e7d32", "I": "#7cb342", "II": "#fbc02d", "IIIa": "#fb8c00", "IIIb": "#e65100",
                "IVa": "#d32f2f", "IVb": "#8e0000", "V": "#212121"}
@@ -237,20 +144,6 @@ div[class*="st-key-confirm_"] button{background:#2f9e44 !important;border:2px so
 div[class*="st-key-confirm_"] button p{font-size:20px !important;font-weight:800 !important;color:white !important}
 div[class*="st-key-confirm_"] button:hover{background:#37b24d !important;transform:translateY(-1px)}
 .confirmed{border-radius:14px;padding:14px 18px;background:#ebfbee;border:2px solid #2f9e44;color:#2b8a3e;font-weight:700;font-size:18px}
-
-/* přepínač modelů */
-.st-key-engine_w [data-testid="stRadioGroup"]{gap:12px !important;flex-wrap:nowrap !important}
-.st-key-engine_w,.st-key-engine_w [data-testid="stRadio"],.st-key-engine_w [data-testid="stRadio"] > div,
-.st-key-engine_w [data-testid="stRadioGroup"]{width:100% !important}
-.st-key-engine_w [data-testid="stRadioGroup"] > div{flex:1 1 0 !important;min-width:0}
-[data-testid="stMain"] .st-key-engine_w [data-testid="stRadioOption"]{width:100% !important;box-sizing:border-box;padding:14px 18px !important;border-radius:14px !important;
-      border:2px solid var(--line) !important;background:white !important}
-[data-testid="stMain"] .st-key-engine_w [data-testid="stRadioOption"] p{font-size:17px !important;font-weight:800 !important;color:#343a40}
-[data-testid="stMain"] .st-key-engine_w [data-testid="stRadioOption"]:hover{border-color:#74c0fc !important;background:var(--blue-l) !important}
-[data-testid="stMain"] .st-key-engine_w [data-testid="stRadioOption"][data-selected="true"]{background:var(--blue) !important;
-      border-color:var(--blue) !important;box-shadow:0 3px 10px rgba(28,126,214,.3)}
-[data-testid="stMain"] .st-key-engine_w [data-testid="stRadioOption"][data-selected="true"] p{color:white !important}
-.engdesc{font-size:14px;color:#495057;background:#f8f9fa;border-radius:10px;padding:8px 14px;margin:2px 0 16px}
 </style>""", unsafe_allow_html=True)
 
 
@@ -319,7 +212,7 @@ def tree_dot(tree: dict) -> str:
 
 def timeline_df(res: dict) -> pd.DataFrame:
     rows = []
-    for lane, fids in (res.get("lanes") or LANES):
+    for lane, fids in LANES:
         for fid in fids:
             f = res["facts"].get(fid, {})
             if not f.get("present"):
@@ -368,17 +261,9 @@ def chart(c):
         st.altair_chart(c, use_container_width=True)
 
 
-def src_tag(e: dict) -> str:
-    """U Modelu B ukáže, která vrstva větu našla (pravidla / významová vrstva / LLM / ověřeno lékařem)."""
-    s_ = e.get("source")
-    return f" · <b>{s_}</b>" if s_ and s_ != "pravidla" else ""
-
-
 def append_correction(entry: dict):
-    corr = Path(ECFG["paths"]["corrections"])
-    corr.parent.mkdir(parents=True, exist_ok=True)
-    entry = {**entry, "model": EK}
-    with open(corr, "a", encoding="utf-8") as f:
+    CORR.parent.mkdir(parents=True, exist_ok=True)
+    with open(CORR, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
@@ -401,7 +286,7 @@ def text_report(res: dict) -> str:
     risks = risk_profile(res["case"])
     if risks:
         L += ["", "Rizika při příjmu: " + ", ".join(f"{r['faktor']} {r['hodnota']}" for r in risks)]
-    ew = res.get("early") or ew_summary(res["facts"], res["case"], t["grade"])
+    ew = ew_summary(res["facts"], res["case"], t["grade"])
     if ew["alerts"]:
         L += ["", "Včasné varování:"] + [f"  D{a['den']:+d} {a['signál']}" for a in ew["alerts"][:8]]
         if ew["lead_vs_discharge"] is not None:
@@ -411,7 +296,10 @@ def text_report(res: dict) -> str:
 
 # =========================================================================== sidebar
 st.sidebar.title("🩺 Clavi")
-PAGES = ["Analýza pacienta", "Zpracovaní pacienti", "Jak to funguje", "Nastavení modelu"]
+# „Jak to funguje“ a „Nastavení modelu“ se přesunuly do dokumentace; jejich funkce zůstávají níže, v menu se nepoužívají
+PAGES = ["Analýza pacienta", "Zpracovaní pacienti"]
+if st.session_state.get("nav") not in (None, *PAGES):
+    st.session_state.nav = PAGES[0]
 page = st.sidebar.radio("Stránka", PAGES, label_visibility="collapsed", key="nav")
 st.sidebar.markdown("---")
 st.sidebar.subheader("Parametry hodnocení")
@@ -419,7 +307,10 @@ use_dz = st.sidebar.checkbox("Použít závěrečnou zprávu", value=True,
                              help="Vypnuto = stupeň se odvodí jen z průběžné dokumentace (dekurzy, protokoly, nálezy). "
                                   "Test, zda systém nespoléhá na shrnutí v propouštěcí zprávě.")
 show_label = st.sidebar.checkbox("Ukázat expertní štítek (jen pro vyhodnocení)", value=False)
-user = st.sidebar.text_input("Jméno lékaře (audit log)", value="MUDr. ")
+if "doctor_name" not in st.session_state:
+    st.session_state.doctor_name = "MUDr. "
+user = st.sidebar.text_input("Jméno lékaře (audit log)", key="doctor_name",
+                             help="Zapisuje se ke každému potvrzení a opravě v obou režimech.")
 OPTIONS = {"window_end_day": None, "use_discharge_summary": use_dz}     # hodnotí se celá hospitalizace
 
 
@@ -461,7 +352,7 @@ def decision_panel(res: dict, pid: str, g: str, doc_grade: str | None, overrides
             text = alt.Chart(pm).mark_text(align="left", dx=4, fontWeight="bold").encode(
                 y=alt.Y("název:N", sort=None), x="p_navrhu:Q", text="popisek:N")
             st.markdown("**Co říká každý model**")
-            chart((bars + text).properties(height=max(150, 34 * len(pm) + 40)))
+            chart((bars + text).properties(height=34 * len(pm) + 40))
             st.caption("Zelená = model souhlasí se stupněm, oranžová = model navrhuje jiný stupeň (písmeno u sloupce).")
         with c3:
             dist = pd.DataFrame({"stupeň": GRADES, "p": conf["distribution"]})
@@ -473,8 +364,7 @@ def decision_panel(res: dict, pid: str, g: str, doc_grade: str | None, overrides
                 color=alt.Color("navrženo:N", scale=alt.Scale(domain=["navržený stupeň", "ostatní"],
                                                                range=["#1c7ed6", "#ced4da"]), legend=None),
                 tooltip=["stupeň", alt.Tooltip("p", format=".0%")]).properties(height=230))
-            st.caption(conf.get("dist_caption", "Vážený průměr modelů; lepší model (vyšší přesnost na trénovacích "
-                                                "datech) má větší váhu."))
+            st.caption("Vážený průměr modelů; lepší model (vyšší přesnost na trénovacích datech) má větší váhu.")
 
         st.markdown('<div class="sec">Rozhodnutí lékaře</div>', unsafe_allow_html=True)
         dec_node = next((n for n in res["tree"]["path"] if n["node_id"] == res["tree"]["decisive_node"]), None)
@@ -488,43 +378,41 @@ def decision_panel(res: dict, pid: str, g: str, doc_grade: str | None, overrides
             if doc_grade:
                 st.markdown(f'<div class="confirmed" style="background:#e7f5ff;border-color:#1c7ed6;color:#1864ab">'
                             f'Lékař určil stupeň {doc_grade}</div>', unsafe_allow_html=True)
-                if st.button("Vrátit návrh systému", key=f"gr_undo_{EK}{pid}"):
-                    ss.pop(f"gov_{EK}{pid}", None)
-                    REG.record_decision(ECFG, pid, "undone", None, user.strip())
+                if st.button("Vrátit návrh systému", key=f"gr_undo_{pid}"):
+                    ss.pop(f"gov_{pid}", None)
+                    REG.record_decision(cfg, pid, "undone", None, user.strip())
                     st.rerun()
-            elif ss.get(f"ok_{EK}{pid}") == g:
+            elif ss.get(f"ok_{pid}") == g:
                 st.markdown(f'<div class="confirmed">✓ Stupeň {g} potvrzen lékařem</div>', unsafe_allow_html=True)
-                if st.button("Zrušit potvrzení", key=f"ok_undo_{EK}{pid}"):
-                    ss.pop(f"ok_{EK}{pid}", None)
-                    REG.record_decision(ECFG, pid, "undone", None, user.strip())
+                if st.button("Zrušit potvrzení", key=f"ok_undo_{pid}"):
+                    ss.pop(f"ok_{pid}", None)
+                    REG.record_decision(cfg, pid, "undone", None, user.strip())
                     st.rerun()
-            elif st.button(f"✓ Potvrdit stupeň {g}", key=f"confirm_{EK}{pid}"):
+            elif st.button(f"✓ Potvrdit stupeň {g}", key=f"confirm_{pid}"):
                 append_correction({"pseudonym": pid, "user": user.strip(),
                                    "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
                                    "grade_before": g, "grade_after": g, "overrides": overrides,
                                    "reason": "Potvrzeno", "note": "", "confidence": conf["p_correct"]})
-                ss[f"ok_{EK}{pid}"] = g
-                REG.record_decision(ECFG, pid, "confirmed", g, user.strip(), "Potvrzeno", overrides=overrides)
-                if EK == "B" and CLAVI:
-                    CLAVI.teach_confirm(cfg, res, user.strip())        # Clavi se učí z potvrzení
+                ss[f"ok_{pid}"] = g
+                REG.record_decision(cfg, pid, "confirmed", g, user.strip(), "Potvrzeno", overrides=overrides)
                 st.rerun()
         with a2:
             gd = doc_grade or g
             sel = st.radio("…nebo změňte stupeň jedním klikem:", GRADES, index=GRADES.index(gd), horizontal=True,
-                           key=f"gr_{EK}{pid}_{g}_{doc_grade}")
+                           key=f"gr_{pid}_{g}_{doc_grade}")
             if sel != gd:
                 r1, r2 = st.columns(2)
-                reason_g = r1.selectbox("Proč?", REASONS, key=f"gr_rs_{EK}{pid}")
-                note_g = r2.text_input("Poznámka", key=f"gr_nt_{EK}{pid}")
-                if st.button(f"Uložit stupeň {sel}", type="primary", key=f"gr_sv_{EK}{pid}"):
+                reason_g = r1.selectbox("Proč?", REASONS, key=f"gr_rs_{pid}")
+                note_g = r2.text_input("Poznámka", key=f"gr_nt_{pid}")
+                if st.button(f"Uložit stupeň {sel}", type="primary", key=f"gr_sv_{pid}"):
                     append_correction({"pseudonym": pid, "user": user.strip(),
                                        "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
                                        "grade_before": g, "grade_after": sel, "grade_override": sel,
                                        "overrides": overrides, "reason": reason_g, "note": note_g,
                                        "confidence": conf["p_correct"]})
-                    ss[f"gov_{EK}{pid}"] = sel
-                    ss.pop(f"ok_{EK}{pid}", None)
-                    REG.record_decision(ECFG, pid, "changed", sel, user.strip(), reason_g, note_g, overrides)
+                    ss[f"gov_{pid}"] = sel
+                    ss.pop(f"ok_{pid}", None)
+                    REG.record_decision(cfg, pid, "changed", sel, user.strip(), reason_g, note_g, overrides)
                     st.rerun()
 
 
@@ -532,32 +420,31 @@ def page_analysis():
     st.markdown('<div class="hero"><div class="ht">Klasifikace pooperačních komplikací</div>'
                 '<div class="hs">Nahrajte dokumentaci hospitalizace (XML). Systém najde fakta, projde rozhodovací strom '
                 'Clavien–Dindo a ukáže, proč došel k danému stupni.</div></div>', unsafe_allow_html=True)
-    engine_switch()
     ss = st.session_state
-    ss.setdefault(f"results_{EK}", {})
-    ss.setdefault(f"up_n_{EK}", 0)
-    results = ss[f"results_{EK}"]
-    adding = ss.get(f"add_more_{EK}", False)
+    ss.setdefault("results", {})
+    ss.setdefault("up_n", 0)
+    results = ss.results
+    adding = ss.get("add_more", False)
     steps_bar(2 if results and not adding else 0)
 
     # ---- hotovo: shrnutí posledního zpracování + možnost nahrát další soubor
     if results and not adding:
-        done = ss.get(f"last_done_{EK}", [])
+        done = ss.get("last_done", [])
         if done:
             txt = " · ".join(f"{x['pid']} → stupeň {x['grade']}" for x in done)
             tm = sum(x["ms"] for x in done)
             st.markdown(f'<div class="done-box"><div class="dt">✓ Hotovo</div>'
                         f'<div class="ds">Zpracováno: {txt} &nbsp;·&nbsp; {tm:.0f} ms</div></div>',
                         unsafe_allow_html=True)
-        for e in ss.get(f"last_errors_{EK}", []):
+        for e in ss.get("last_errors", []):
             st.error(e)
         if st.button("+ Nahrát další soubor", type="primary"):
-            ss[f"add_more_{EK}"] = True
+            ss.add_more = True
             st.rerun()
         files = []
     else:
         files = st.file_uploader("Nahrajte XML soubor(y) pacienta", type=["xml"], accept_multiple_files=True,
-                                 key=f"up_{EK}_{ss[f'up_n_{EK}']}")
+                                 key=f"up_{ss.up_n}")
 
     paths = []
     UPLOADS.mkdir(parents=True, exist_ok=True)
@@ -573,41 +460,31 @@ def page_analysis():
         go = b1.button(f"▶ Zpracovat ({len(paths)} soubor{'ů' if len(paths) != 1 else ''})",
                        type="primary", disabled=not paths)
         if results and b2.button("Zrušit"):
-            ss[f"add_more_{EK}"] = False
+            ss.add_more = False
             st.rerun()
     if go:
-        ss[f"last_done_{EK}"], ss[f"last_errors_{EK}"] = [], []
+        ss.last_done, ss.last_errors = [], []
         with st.status("Zpracovávám…", expanded=True) as status:
             for p in paths:
                 st.write(f"**{p.name}**")
                 try:
-                    if EK == "B" and CLAVI and CLAVI.status(cfg)["llm"]:
-                        st.write("… lokální LLM čte věty, které pravidla nevysvětlila (na CPU až několik minut, "
-                                 "odpovědi se ukládají do cache)")
-                    r = run_engine(p)
+                    r = analyze(p, cfg, options=OPTIONS)
                 except Exception as e:
                     st.error(f"Soubor nelze zpracovat: {e}")
-                    ss[f"last_errors_{EK}"].append(f"{p.name}: soubor nelze zpracovat ({e})")
+                    ss.last_errors.append(f"{p.name}: soubor nelze zpracovat ({e})")
                     continue
-                for k, label in zip(("1_preprocessing", "2_fakty", "3_strom", "4_druhe_nazory"), ENGINES[EK]["steps"]):
+                for k, label in (("1_preprocessing", "Předzpracování dokumentace"), ("2_fakty", "Hledání faktů s citacemi"),
+                                 ("3_strom", "Rozhodovací strom Clavien–Dindo"), ("4_druhe_nazory", "Nezávislé modely a nejistota")):
                     st.write(f"✓ {label} — {r['timings'][k] * 1000:.0f} ms")
-                ci = r.get("clavi_info")
-                if ci:
-                    st.write("Vrstvy Clavi: " + ", ".join(ci["layers"])
-                             + (f" · LLM přečetl {ci['llm_calls']} vět" if ci["llm_calls"] else ""))
-                    for w in ci["warnings"]:
-                        st.warning(w)
                 results[r["pseudonym"]] = {"path": str(p), "result": r, "options": dict(OPTIONS)}
-                st.session_state[f"current_{EK}"] = r["pseudonym"]
-                REG.save_result(ECFG, r, str(p))            # trvalé uložení do registru
-                if EK == "B" and CLAVI:
-                    REG.update(ECFG, r["pseudonym"], "clavi_case", CLAVI.clavi_case(r, cfg))
+                st.session_state["current"] = r["pseudonym"]
+                REG.save_result(cfg, r, str(p))            # trvalé uložení do registru
                 restore_doctor_state(r["pseudonym"], r["tree"]["grade"])
-                ss[f"last_done_{EK}"].append({"pid": r["pseudonym"], "grade": r["tree"]["grade"],
+                ss.last_done.append({"pid": r["pseudonym"], "grade": r["tree"]["grade"],
                                      "ms": sum(r["timings"].values()) * 1000})
             status.update(label="Hotovo", state="complete", expanded=False)
-        ss[f"up_n_{EK}"] += 1                       # nový klíč = prázdné okno pro další soubor
-        ss[f"add_more_{EK}"] = False
+        ss.up_n += 1                       # nový klíč = prázdné okno pro další soubor
+        ss.add_more = False
         st.rerun()
 
     if not results:
@@ -616,28 +493,25 @@ def page_analysis():
 
     # ---- výsledek
     ids = list(results)
-    cur = st.session_state.get(f"current_{EK}", ids[-1])
+    cur = st.session_state.get("current", ids[-1])
     if len(ids) > 1:
         pid = st.selectbox("Výsledek pro pacienta", ids, index=ids.index(cur) if cur in ids else 0)
     else:
         pid = ids[0]
     entry = results[pid]
     if entry["options"] != OPTIONS:                    # lékař změnil parametry -> přepočet
-        entry["result"] = run_engine(entry["path"])
+        entry["result"] = analyze(entry["path"], cfg, options=OPTIONS)
         entry["options"] = dict(OPTIONS)
     base = entry["result"]
-    if EK == "B" and base.get("engine") == "clavi":     # Model B: součásti původní aplikace Clavi
-        CV.render_case(base, pid, clavi_ctx())
-        return
 
     # opravy faktů (session)
-    okey = f"ov_{EK}{pid}"
+    okey = f"ov_{pid}"
     st.session_state.setdefault(okey, {})
     overrides = st.session_state[okey]
-    res = rerun_engine(base, overrides) if overrides else base
+    res = recompute(base, overrides, cfg) if overrides else base
     t, d = res["tree"], res["decision"]
     g = t["grade"]                                     # stupeň podle stromu (po případných opravách faktů)
-    gkey = f"gov_{EK}{pid}"
+    gkey = f"gov_{pid}"
     doc_grade = st.session_state.get(gkey)             # stupeň přímo zvolený lékařem
     gd = doc_grade or g
 
@@ -651,7 +525,7 @@ def page_analysis():
         if doc_grade:
             st.caption(f"Systém navrhl **{g}**, lékař určil **{doc_grade}**.")
     with h2:
-        confirmed = st.session_state.get(f"ok_{EK}{pid}") == g and not doc_grade
+        confirmed = st.session_state.get(f"ok_{pid}") == g and not doc_grade
         status = "corrected" if doc_grade else "confirmed" if confirmed else d["status"]
         badge = {"auto": ("#d3f9d8", "#2b8a3e", "Systém si je jistý"),
                  "review": ("#fff3bf", "#e67700", "Doporučeno posouzení lékařem"),
@@ -663,7 +537,7 @@ def page_analysis():
         if dec:
             st.markdown(f"**Proč {g}:** {dec['explanation']}")
             for e in dec["evidence"][:2]:
-                st.markdown(f'<div class="quote">D{e["day"]:+d} · {e["doc_type"]}{src_tag(e)} — „{e["quote"]}“</div>',
+                st.markdown(f'<div class="quote">D{e["day"]:+d} · {e["doc_type"]} — „{e["quote"]}“</div>',
                             unsafe_allow_html=True)
         else:
             st.markdown("**Proč 0:** v pooperační dokumentaci nebyla nalezena žádná léčba odchylky od normálního průběhu.")
@@ -673,7 +547,7 @@ def page_analysis():
         m1, m2, m3 = st.columns(3)
         m1.metric("CCI (dolní odhad)", t["cci_lower_bound"])
         m2.metric("Odhad správnosti", f"{res['confidence']['p_correct']:.0%}")
-        m3.metric(res.get("set_label", "Možné stupně (conformal)"), ", ".join(res["conformal_set"]) if res["conformal_set"] else "—")
+        m3.metric("Možné stupně (conformal)", ", ".join(res["conformal_set"]) if res["conformal_set"] else "—")
         for r in d["reasons"]:
             st.warning(r, icon="⚠️")
         if show_label and res["label"]:
@@ -697,20 +571,20 @@ def page_analysis():
                     with st.expander(f"{'(upraveno) ' if n['overridden'] else ''}{n['grade_if_yes']} · {n['question']}"):
                         st.caption(n["explanation"])
                         for e in n["evidence"]:
-                            st.markdown(f'<div class="quote">D{e["day"]:+d} · {e["doc_type"]}{src_tag(e)} — „{e["quote"]}“</div>',
+                            st.markdown(f'<div class="quote">D{e["day"]:+d} · {e["doc_type"]} — „{e["quote"]}“</div>',
                                         unsafe_allow_html=True)
         with right:
             st.subheader("Upravit fakta")
             st.caption("Lékař mění **fakt**, ne stupeň. Strom se okamžitě přepočítá.")
             facts = base["facts"]
             new_ov = {}
-            for gname, fids in (base.get("fact_groups") or FACT_GROUPS).items():
+            for gname, fids in FACT_GROUPS.items():
                 with st.expander(gname, expanded=any(facts[f]["present"] or f in overrides for f in fids)):
                     for fid in fids:
                         f = facts[fid]
                         cur_val = overrides.get(fid, f["present"])
                         v = st.checkbox(f"{f['label']}  ·  _{'nalezeno' if f['present'] else 'nenalezeno'}_",
-                                        value=cur_val, key=f"cb_{EK}{pid}_{fid}")
+                                        value=cur_val, key=f"cb_{pid}_{fid}")
                         if v != f["present"]:
                             new_ov[fid] = v
             if res["candidates"]:
@@ -722,24 +596,20 @@ def page_analysis():
                 st.rerun()
             if overrides:
                 st.info(f"Původně **{base['tree']['grade']}** → po úpravě **{g}**")
-                reason = st.selectbox("Důvod úpravy", REASONS, key=f"rs_{EK}{pid}")
-                note = st.text_input("Poznámka", key=f"nt_{EK}{pid}")
+                reason = st.selectbox("Důvod úpravy", REASONS, key=f"rs_{pid}")
+                note = st.text_input("Poznámka", key=f"nt_{pid}")
                 b1, b2 = st.columns(2)
-                if b1.button("💾 Uložit do audit logu", type="primary", key=f"sv_{EK}{pid}"):
+                if b1.button("💾 Uložit do audit logu", type="primary", key=f"sv_{pid}"):
                     append_correction({"pseudonym": pid, "user": user.strip(),
                                        "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
                                        "grade_before": base["tree"]["grade"], "grade_after": g,
                                        "overrides": overrides, "reason": reason, "note": note})
-                    REG.record_decision(ECFG, pid, "facts_edited", g, user.strip(), reason, note, overrides)
-                    if EK == "B" and CLAVI:
-                        n_k = CLAVI.teach_facts(cfg, base, overrides, user.strip())
-                        if n_k:
-                            st.info(f"Clavi si zapamatoval {n_k} vět(y) – platí i pro další pacienty (clavi/knowledge.json).")
+                    REG.record_decision(cfg, pid, "facts_edited", g, user.strip(), reason, note, overrides)
                     st.success("Uloženo do audit logu a registru pacientů.")
-                if b2.button("↩ Zrušit úpravy", key=f"rv_{EK}{pid}"):
+                if b2.button("↩ Zrušit úpravy", key=f"rv_{pid}"):
                     st.session_state[okey] = {}
                     for fid in facts:
-                        st.session_state.pop(f"cb_{EK}{pid}_{fid}", None)
+                        st.session_state.pop(f"cb_{pid}_{fid}", None)
                     st.rerun()
             else:
                 st.caption("Pokud fakta sedí, potvrďte stupeň zeleným tlačítkem v panelu **Rozhodnutí lékaře** výše.")
@@ -781,7 +651,7 @@ def page_analysis():
 
     # --- včasné varování
     with tabs[2]:
-        ew = res.get("early") or ew_summary(res["facts"], res["case"], g)
+        ew = ew_summary(res["facts"], res["case"], g)
         st.subheader("Kdy by se rozsvítil alert")
         st.caption("Systém přehraje hospitalizaci den po dni: každý den vidí jen dokumenty, které už byly zapsány.")
         fmt = lambda x: f"D+{x}" if x is not None else "—"
@@ -816,7 +686,7 @@ def page_analysis():
             st.caption("Modrá čára = stupeň, který by systém hlásil na konci daného dne. "
                        "Červené trojúhelníky = varovné signály (najeďte myší pro citaci).")
 
-            day = st.slider("Přehrát hospitalizaci: stav na konci dne", 0, int(tl["den"].max()), 0, key=f"ew_d_{EK}{pid}")
+            day = st.slider("Přehrát hospitalizaci: stav na konci dne", 0, int(tl["den"].max()), 0, key=f"ew_d_{pid}")
             row = tl[tl["den"] == day].iloc[0]
             so_far = [a for a in ew["alerts"] if a["den"] <= day]
             st.markdown(f"**D+{day}:** systém by hlásil stupeň **{row['stupeň']}**"
@@ -921,7 +791,7 @@ def page_analysis():
     with tabs[7]:
         st.download_button("⬇ Textová zpráva (.txt)", text_report(res), file_name=f"{pid}_clavien_dindo.txt")
         st.download_button("⬇ Kompletní výsledek (.json)",
-                           json.dumps({k: v for k, v in res.items() if k != "case" and not k.startswith("_")}, ensure_ascii=False, indent=1),
+                           json.dumps({k: v for k, v in res.items() if k != "case"}, ensure_ascii=False, indent=1),
                            file_name=f"{pid}_result.json")
         st.code(text_report(res), language=None)
 
@@ -929,57 +799,78 @@ def page_analysis():
 # =========================================================================== PAGE: how it works
 def restore_doctor_state(pid: str, system_grade: str):
     """Po načtení pacienta obnoví z registru, zda ho lékař už potvrdil / změnil."""
-    e = REG.load(ECFG, pid)
+    e = REG.load(cfg, pid)
     d = (e or {}).get("doctor")
     ss = st.session_state
-    ss.pop(f"ok_{EK}{pid}", None)
-    ss.pop(f"gov_{EK}{pid}", None)
+    ss.pop(f"ok_{pid}", None)
+    ss.pop(f"gov_{pid}", None)
     if not d:
         return
     if d["action"] == "confirmed" and d["grade"] == system_grade:
-        ss[f"ok_{EK}{pid}"] = d["grade"]
+        ss[f"ok_{pid}"] = d["grade"]
     elif d["action"] == "changed":
-        ss[f"gov_{EK}{pid}"] = d["grade"]
+        ss[f"gov_{pid}"] = d["grade"]
 
 
-def open_in_analysis(pid: str, ek: str = "A"):
+def open_in_analysis(pid: str):
     """Callback: načte pacienta z registru do analýzy a přepne stránku."""
-    set_engine(ek)
-    e = REG.load(ECFG, pid)
+    e = REG.load(cfg, pid)
     src = Path(e["source"])
     ss = st.session_state
-    ss.setdefault(f"results_{EK}", {})
+    ss.setdefault("results", {})
     if src.exists():
-        r = run_engine(src)
+        r = analyze(src, cfg, options=OPTIONS)
     else:                                   # XML už není k dispozici -> uložený výsledek
         r = e["result"]
-    ss[f"results_{EK}"][pid] = {"path": str(src), "result": r, "options": dict(OPTIONS)}
-    ss[f"current_{EK}"] = pid
-    ss[f"add_more_{EK}"] = False
-    ss[f"last_done_{EK}"] = []
+    ss.results[pid] = {"path": str(src), "result": r, "options": dict(OPTIONS)}
+    ss.current = pid
+    ss.add_more = False
+    ss.last_done = []
     restore_doctor_state(pid, r["tree"]["grade"])
     ss.nav = "Analýza pacienta"
 
 
-def clavi_ctx() -> dict:
-    return {"cfg": cfg, "ECFG": ECFG, "REG": REG, "CLAVI": CLAVI, "user": user.strip(), "GRADE_COLOR": GRADE_COLOR,
-            "GRADE_INK": GRADE_INK, "append_correction": append_correction, "run": run_engine,
-            "open": lambda p: open_in_analysis(p, "B")}
-
-
 ACTION_TXT = {"confirmed": "potvrdil", "changed": "změnil na", "facts_edited": "upravil fakta →",
               "undone": "zrušil rozhodnutí"}
+M1, M2 = "Pravidla + strom + ML", "Slovník + embeddingy + LLM"          # krátké názvy obou režimů (jako na horních tlačítkách)
+VIA_TXT = {"clavi": M2, None: M1}
+CLAVI_SRC = {"pravidla": "slovník", "význam": "podle významu (e5)", "LLM": "lokální jazykový model", "lékař": "ověřeno lékařem"}
+
+
+def _via(item: dict | None) -> str:
+    """kde lékař rozhodl: Clavi nebo přístup 1 (starší záznamy z Clavi mají jméno „Clavi …“)"""
+    if not item:
+        return ""
+    return M2 if item.get("via") == "clavi" or str(item.get("user") or "").startswith("Clavi") else M1
+
+
+def _step_grade(step: str | None) -> str:
+    s = step or ""
+    return ("V" if s == "V" else "IVa" if s.startswith("IV") else "IIIb" if s == "III:CA" else
+            "IIIa" if s.startswith("III") else s if s in ("I", "II") else "?")
+
+
+def _pill(g: str | None) -> str:
+    if not g or g not in GRADE_COLOR:
+        return "—"
+    fg = "#212529" if g == "II" else "#fff"
+    return (f'<span style="display:inline-block;min-width:46px;text-align:center;padding:2px 10px;border-radius:999px;'
+            f'background:{GRADE_COLOR[g]};color:{fg};font-weight:700">{g}</span>')
+
+
+def open_in_clavi(pid: str):
+    """Callback: přepne společnou aplikaci do režimu Clavi a otevře tam tohoto pacienta (rámec se znovu nenačítá)."""
+    ss = st.session_state
+    ss.mode = "clavi"
+    ss.clavi_case = pid
+    ss.clavi_case_n = ss.get("clavi_case_n", 0) + 1
 
 
 def page_patients():
     st.markdown('<div class="hero"><div class="ht">Zpracovaní pacienti</div>'
                 '<div class="hs">Všichni pacienti zpracovaní v systému, s návrhem systému a rozhodnutím lékaře. '
                 'Klikněte na řádek pro detail.</div></div>', unsafe_allow_html=True)
-    engine_switch()
-    if EK == "B" and CLAVI:
-        CV.render_overview(clavi_ctx())
-        return
-    entries = REG.list_all(ECFG)
+    entries = REG.list_all(cfg)
     if not entries:
         st.info("Zatím nebyl zpracován žádný pacient. Nahrajte XML na stránce **Analýza pacienta**.")
         return
@@ -991,11 +882,16 @@ def page_patients():
         stav = ("Upraveno lékařem" if d and d["action"] in ("changed", "facts_edited") else
                 "Potvrzeno lékařem" if d and d["action"] == "confirmed" else
                 "Čeká na posouzení" if sysg["status"] == "review" else "Automaticky")
-        rows.append({"Pacient": e["pseudonym"], "Zpracováno": e["processed_at"].replace("T", " ")[:16],
-                     "Návrh systému": sysg["grade"],
+        cg = (e.get("clavi") or {}).get("grade")            # názor přístupu 2 (Clavi) ze společného registru
+        rows.append({"Pacient": e["pseudonym"], "Nahráno v": VIA_TXT.get(e.get("uploaded_via"), M1),
+                     "Zpracováno": e["processed_at"].replace("T", " ")[:16],
+                     M1: sysg["grade"],
+                     M2: cg or "—", "Shoda modelů": ("✓" if cg == sysg["grade"] else "≠") if cg else "",
                      "Odhad správnosti": round(sysg["p_correct"] * 100) if sysg["p_correct"] is not None else None,
                      "Konečný stupeň": final, "Stav": stav,
-                     "Lékař": d["user"] if d else "", "Rozhodnuto": d["timestamp"].replace("T", " ")[:16] if d else ""})
+                     "Lékař": (d["user"] or "").strip() if d else "",
+                     "Rozhodnuto v": _via(d) if d else "",
+                     "Rozhodnuto": d["timestamp"].replace("T", " ")[:16] if d else ""})
     df = pd.DataFrame(rows)
 
     k1, k2, k3, k4 = st.columns(4)
@@ -1014,81 +910,120 @@ def page_patients():
         view = view[view["Stav"] == stav]
 
     ev = st.dataframe(
-        view, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row", key=f"reg_table_{EK}",
-        column_config={"Odhad správnosti": st.column_config.ProgressColumn(format="%d %%", min_value=0, max_value=100)})
+        view, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row", key="reg_table",
+        column_config={"Odhad správnosti": st.column_config.ProgressColumn(
+                           f"Odhad správnosti ({M1})", format="%d %%", min_value=0, max_value=100),
+                       M1: st.column_config.TextColumn(
+                           help="Návrh: pravidla, rozhodovací strom Clavien–Dindo a soubor ML modelů"),
+                       M2: st.column_config.TextColumn(
+                           help="Návrh: slovník, české embeddingy (multilingual-e5) a lokální jazykový model Qwen 2.5"),
+                       "Nahráno v": st.column_config.TextColumn(help="Ve kterém režimu byl soubor nahrán"),
+                       "Rozhodnuto v": st.column_config.TextColumn(help="Ve kterém režimu lékař rozhodl")})
     sel = ev.selection.rows if ev and hasattr(ev, "selection") else []
     if not sel:
         st.caption("Vyberte řádek (klikněte na políčko vlevo) a zobrazí se detail analýzy.")
         return
 
     pid = view.iloc[sel[0]]["Pacient"]
-    e = REG.load(ECFG, pid)
+    e = REG.load(cfg, pid)
     r, sysg = e["result"], e["system"]
     st.markdown(f'<div class="sec">Detail: {pid}</div>', unsafe_allow_html=True)
+    g = sysg["grade"]
+    cl = e.get("clavi") or {}
+    cg = cl.get("grade")
+    d = e.get("doctor")
+    final = d["grade"] if d and d["action"] in ("changed", "facts_edited") else g
     with st.container(border=True):
-        c1, c2 = st.columns([1, 2])
-        with c1:
-            g = sysg["grade"]
-            st.markdown(f'<div class="gradecard" style="border-left-color:{GRADE_COLOR[g]};background:{GRADE_COLOR[g]}10">'
-                        f'<div class="t">Návrh systému</div><div class="g" style="color:{GRADE_INK[g]}">{g}</div>'
-                        f'<div class="t">{GRADE_TEXT[g]}</div></div>', unsafe_allow_html=True)
-            if sysg["p_correct"] is not None:
-                st.metric("Odhad správnosti", f"{sysg['p_correct']:.0%}")
-        with c2:
-            t = r["tree"]
-            dn = next((n for n in t["path"] if n["node_id"] == t["decisive_node"]), None)
-            st.markdown(f"**Proč {g}:** " + (dn["explanation"] if dn else
-                        "v pooperační dokumentaci nebyla nalezena léčba komplikace."))
-            for ev_ in (dn["evidence"][:3] if dn else []):
-                st.markdown(f'<div class="quote">D{ev_["day"]:+d} · {ev_["doc_type"]} — „{ev_["quote"]}“</div>',
-                            unsafe_allow_html=True)
-            found = [f["label"] for f in r["facts"].values() if f["present"] and f["kind"] in ("treatment", "organ", "event")]
-            if found:
-                st.markdown("**Nalezená léčba / události:** " + ", ".join(found))
-            for reason in sysg["reasons"]:
-                st.caption(f"⚠ {reason}")
-            conf = r.get("confidence")
-            if conf:
-                st.markdown("**Modely:** " + " · ".join(f"{m['název']} {m['stupeň']}" for m in conf["per_model"]))
+        # --- shrnutí: konečný stupeň, kdo a kde rozhodl, návrhy obou přístupů
+        h1, h2 = st.columns([1, 2.2])
+        with h1:
+            st.markdown(f'<div class="gradecard" style="border-left-color:{GRADE_COLOR[final]};background:{GRADE_COLOR[final]}10">'
+                        f'<div class="t">{"Konečný stupeň (lékař)" if d else "Návrh, čeká na lékaře"}</div>'
+                        f'<div class="g" style="color:{GRADE_INK[final]}">{final}</div>'
+                        f'<div class="t">{GRADE_TEXT[final]}</div></div>', unsafe_allow_html=True)
+        with h2:
+            if d:
+                who = (d.get("user") or "").strip() or "lékař bez jména"
+                st.markdown(f"**{who}** {ACTION_TXT.get(d['action'], d['action'])}"
+                            f"{' **' + d['grade'] + '**' if d.get('grade') else ''} · "
+                            f"v režimu **{_via(d)}** · {d['timestamp'].replace('T', ' ')[:16]}")
+            else:
+                st.markdown("Lékař zatím nerozhodl.")
+            agree = "✓ oba modely se shodují" if cg == g else "≠ modely se liší, rozhoduje lékař" if cg else f"{M2} případ ještě čte"
+            st.markdown(f'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:6px">'
+                        f'<span>{M1} {_pill(g)}</span><span>{M2} {_pill(cg)}</span>'
+                        f'<span style="color:#868e96">{agree}</span></div>', unsafe_allow_html=True)
+            st.caption(f"Soubor nahrán v režimu {VIA_TXT.get(e.get('uploaded_via'), M1)}")
+
+        # --- přístup 1: rozbalitelný detail
+        with st.expander(f"Pravidla + strom Clavien–Dindo + ML modely — návrh {g}", expanded=True):
+            c1, c2 = st.columns([1, 2])
+            with c1:
+                st.markdown(f'<div class="gradecard" style="border-left-color:{GRADE_COLOR[g]};background:{GRADE_COLOR[g]}10">'
+                            f'<div class="t">Návrh {M1}</div><div class="g" style="color:{GRADE_INK[g]}">{g}</div>'
+                            f'<div class="t">{GRADE_TEXT[g]}</div></div>', unsafe_allow_html=True)
+                if sysg["p_correct"] is not None:
+                    st.metric("Odhad správnosti", f"{sysg['p_correct']:.0%}")
+            with c2:
+                t = r["tree"]
+                dn = next((n for n in t["path"] if n["node_id"] == t["decisive_node"]), None)
+                st.markdown(f"**Proč {g}:** " + (dn["explanation"] if dn else
+                            "v pooperační dokumentaci nebyla nalezena léčba komplikace."))
+                for ev_ in (dn["evidence"][:3] if dn else []):
+                    st.markdown(f'<div class="quote">D{ev_["day"]:+d} · {ev_["doc_type"]} — „{ev_["quote"]}“</div>',
+                                unsafe_allow_html=True)
+                found = [f["label"] for f in r["facts"].values() if f["present"] and f["kind"] in ("treatment", "organ", "event")]
+                if found:
+                    st.markdown("**Nalezená léčba / události:** " + ", ".join(found))
+                for reason in sysg["reasons"]:
+                    st.caption(f"⚠ {reason}")
+                conf = r.get("confidence")
+                if conf:
+                    st.markdown("**Modely:** " + " · ".join(f"{m['název']} {m['stupeň']}" for m in conf["per_model"]))
+
+        # --- přístup 2 (Clavi): rozbalitelný detail ze společného registru
+        with st.expander(f"Slovník + české embeddingy + lokální LLM — návrh {cg}" if cg else "Slovník + české embeddingy + lokální LLM — ještě nezpracováno",
+                         expanded=bool(cg) and cg != g):
+            if not cg:
+                st.caption("Tento model případ zatím nepřečetl. Pokud server běží, doplní se do několika sekund.")
+            else:
+                ev2 = [x for x in cl.get("evidence", []) if x.get("quote")]
+                top = max(ev2, key=lambda x: GRADES.index(_step_grade(x.get("step"))) if _step_grade(x.get("step")) in GRADES else -1,
+                          default=None)
+                st.markdown(f"**Proč {cg}:** " + (f"nejzávažnější léčba odpovídá stupni {_step_grade(top.get('step'))}."
+                                                  if top else "v textu nenašel léčbu komplikace."))
+                for q in sorted(ev2, key=lambda x: -(GRADES.index(_step_grade(x.get("step"))) if _step_grade(x.get("step")) in GRADES else -1))[:6]:
+                    day = "D%+d · " % q["day"] if isinstance(q.get("day"), int) else ""
+                    st.markdown(f'<div class="quote">{day}stupeň {_step_grade(q.get("step"))} · '
+                                f'{CLAVI_SRC.get(q.get("source"), q.get("source") or "")} — „{q["quote"]}“</div>',
+                                unsafe_allow_html=True)
+                if cl.get("analysed_at"):
+                    st.caption(f"Přečteno {cl['analysed_at'].replace('T', ' ')[:16]} · slovník + české embeddingy + lokální jazykový model")
+            if st.session_state.get("_combined"):
+                st.button(f"Otevřít v režimu {M2}", key=f"clavi_{pid}", on_click=open_in_clavi, args=(pid,))
 
         st.markdown("**Historie rozhodnutí lékaře**")
         if e["history"]:
             for h in reversed(e["history"]):
-                txt = f"{h['timestamp'].replace('T', ' ')[:16]} · {h['user'] or '—'} {ACTION_TXT.get(h['action'], h['action'])}"
+                txt = f"{h['timestamp'].replace('T', ' ')[:16]} · {(h['user'] or '').strip() or '—'} {ACTION_TXT.get(h['action'], h['action'])}"
                 txt += f" **{h['grade']}**" if h["grade"] else ""
-                txt += f" — {h['reason']}" if h["reason"] and h["reason"] != "Potvrzeno" else ""
+                txt += f" — {h['reason']}" if h["reason"] and h["reason"] not in ("Potvrzeno", "Rozhodnuto v Clavi") else ""
                 txt += f" ({h['note']})" if h.get("note") else ""
+                txt += f" · _v režimu {_via(h)}_"
                 st.markdown("• " + txt)
         else:
             st.caption("Lékař zatím nerozhodl.")
 
         b1, b2, _ = st.columns([1.3, 1, 3])
-        b1.button("Otevřít celou analýzu", type="primary", key=f"open_{EK}{pid}", on_click=open_in_analysis, args=(pid, EK))
+        b1.button("Otevřít celou analýzu", type="primary", key=f"open_{pid}", on_click=open_in_analysis, args=(pid,))
         b2.download_button("Stáhnout JSON", json.dumps(e, ensure_ascii=False, indent=1),
-                           file_name=f"{pid}_registr.json", key=f"dl_{EK}{pid}")
-        st.caption(f"Uloženo v `{Path(ECFG['paths']['registry']).relative_to(ROOT) / (pid + '.json')}` · "
+                           file_name=f"{pid}_registr.json", key=f"dl_{pid}")
+        st.caption(f"Uloženo v `{Path(cfg['paths'].get('registry', 'data/registry')) / (pid + '.json')}` · "
                    f"zdrojový soubor `{e['source']}`")
 
 
 def page_how():
     st.title("Jak to funguje")
-    st.markdown("""
-Clavi obsahuje **dva nezávislé modely**, mezi kterými se přepíná nahoře na stránce *Analýza pacienta*.
-Oba dostávají stejné XML a výsledek ukazují ve stejném rozhraní – lze je tedy přímo porovnat.
-
-| | **Model A · Strom + strojové učení** | **Model B · Clavi – pravděpodobnostní strom** |
-|---|---|---|
-| Hledání faktů | regulární výrazy s negacemi a vyloučenými zmínkami (`src/facts.py`) | slovník pravidel + synonyma lékařů + znalosti z oprav lékařů (`clavi/cdc_engine.py`, `knowledge.json`) |
-| Stupeň | ručně zakódovaný strom Clavien–Dindo (`src/cd_tree.py`) | strom Clavien–Dindo nad fakty Clavi (`grade_from_facts`) |
-| Druhý názor | 6 modelů ML: pořadová regrese, RF, LightGBM, naučený strom, textový model, kNN | naučený model jazyka léčby – co lékař v každé větě udělal (`treatment_model.py`) |
-| Jistota | vážená shoda modelů + kontrola na minulých případech | pravděpodobnost faktů → strom → pravděpodobnost stupňů (`probability.py`, `calib.json`) |
-| Rozšíření | lokální LLM jako extraktor (`src/llm_extract.py`) | významová vrstva (e5 embeddings) a lokální LLM přes Ollama (`config.yaml → clavi`) |
-
-Každý model má vlastní registr pacientů a audit log (`data/registry` × `data/registry_clavi`).
-
----
-### Model A podrobně
-""")
     st.graphviz_chart("""digraph{rankdir=LR;bgcolor="transparent";node[shape=box,style="rounded,filled",fontname="Helvetica",fillcolor="#e7f5ff"];
       x[label="XML\\ndokumentace"];p[label="① Předzpracování\\nčasová osa, šablony pryč"];f[label="② Fakta\\ns citacemi"];
       t[label="③ Strom\\nClavien–Dindo",fillcolor="#d3f9d8"];m[label="④ Nezávislé modely\\n+ nejistota"];
@@ -1127,9 +1062,6 @@ Parametry hodnocení (okno sledování, použití závěrečné zprávy) mění 
 # =========================================================================== PAGE: model settings
 def page_model():
     st.title("Nastavení modelu")
-    st.info("Konfigurace platí pro **Model A** (sekce nahoře) i pro **Model B / Clavi** (sekce `clavi:` – "
-            "významová vrstva a lokální LLM). Tlačítko Přetrénovat přetrénuje Model A; Model B se přetrénuje příkazem "
-            "`python clavi/train_full.py data/raw data/labels.csv clavi/treatment_model.joblib`.")
     st.caption("Pro výzkumný tým. Lékař mění jen parametry hodnocení v levém panelu a fakta u pacienta.")
     research = st.toggle("Jsem z výzkumného týmu (povolit úpravy)", value=False)
     text = CFG_PATH.read_text(encoding="utf-8")

@@ -38,7 +38,7 @@ def load(cfg: dict, pid: str) -> dict | None:
 def save_result(cfg: dict, result: dict, source: str) -> dict:
     """Uloží (nebo přepíše) výsledek analýzy. Historie rozhodnutí lékaře se zachová."""
     old = load(cfg, result["pseudonym"]) or {}
-    slim = {k: v for k, v in result.items() if k != "case" and not k.startswith("_")}
+    slim = {k: v for k, v in result.items() if k not in ("case",)}
     entry = {
         "pseudonym": result["pseudonym"],
         "processed_at": _now(),
@@ -54,9 +54,6 @@ def save_result(cfg: dict, result: dict, source: str) -> dict:
         "doctor": old.get("doctor"),
         "history": old.get("history", []),
     }
-    for k in ("clavi_rec", "clavi_case"):          # stav Modelu B se při opakovaném zpracování zachová
-        if k in old:
-            entry[k] = old[k]
     _path(cfg, result["pseudonym"]).write_text(json.dumps(entry, ensure_ascii=False, indent=1), encoding="utf-8")
     return entry
 
@@ -77,8 +74,6 @@ def record_decision(cfg: dict, pid: str, action: str, grade: str | None, user: s
 def list_all(cfg: dict) -> list[dict]:
     out = []
     for p in sorted(_dir(cfg).glob("*.json")):
-        if p.name.startswith("_"):
-            continue
         try:
             out.append(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
@@ -90,21 +85,3 @@ def delete(cfg: dict, pid: str) -> None:
     p = _path(cfg, pid)
     if p.exists():
         p.unlink()
-
-
-def update(cfg: dict, pid: str, key: str, value) -> None:
-    """Uloží jedno pole záznamu pacienta (např. stav rozhodnutí Clavi)."""
-    e = load(cfg, pid)
-    if e is None:
-        return
-    e[key] = value
-    _path(cfg, pid).write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding="utf-8")
-
-
-def load_global(cfg: dict) -> dict:
-    p = _dir(cfg) / "_global.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-
-
-def save_global(cfg: dict, data: dict) -> None:
-    (_dir(cfg) / "_global.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")

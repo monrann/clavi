@@ -1,5 +1,5 @@
 """
-Dashboard pro lékaře – Clavi.
+Dashboard pro lékaře – Komplikace mezi řádky.
 
   streamlit run dashboard/app.py
   (jiná konfigurace:  CDC_CONFIG=/cesta/config.yaml streamlit run dashboard/app.py)
@@ -30,7 +30,7 @@ from facts import facts_from_json  # noqa: E402
 from cd_tree import evaluate as tree_evaluate, ORGAN_FACTS, GRADE_I_FACTS, GRADE_II_FACTS  # noqa: E402
 from agreement import decide  # noqa: E402
 
-st.set_page_config(page_title="Clavi", page_icon="🩺", layout="wide")
+st.set_page_config(page_title="Komplikace mezi řádky", page_icon="🩺", layout="wide")
 
 CFG_PATH = Path(os.environ.get("CDC_CONFIG", ROOT / "config.yaml"))
 cfg = load_config(CFG_PATH)
@@ -79,7 +79,7 @@ stamp = max([p.stat().st_mtime for p in RES.glob("*.result.json")] + [0])
 results = load_results(stamp)
 
 # --------------------------------------------------------------------------- sidebar
-st.sidebar.title("🩺 Clavi")
+st.sidebar.title("🩺 Komplikace mezi řádky")
 role = st.sidebar.radio("Role", ["Lékař", "Výzkumný tým"], horizontal=True)
 user = st.sidebar.text_input("Jméno (do audit logu)", value="MUDr. ")
 view = st.sidebar.radio("Pohled", ["Případ", "Oddělení", "Nastavení a modely"])

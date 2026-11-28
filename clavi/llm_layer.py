@@ -1,9 +1,9 @@
-"""Layer 3: local LLM via Ollama (on-prem, no cloud). Only for sentences the rules could not explain.
-The LLM never outputs the grade: it only says WHAT TREATMENT a sentence describes, with an exact quote.
-The Clavien-Dindo tree then computes the grade, so the decision stays transparent.
+"""Vrstva 3: lokální LLM přes Ollama (on-prem, bez cloudu). Jen pro věty, které pravidla nevysvětlila.
+LLM nikdy nevrací stupeň: říká jen, JAKOU LÉČBU věta popisuje, s přesnou citací.
+Stupeň pak spočítá strom Clavien–Dindo, takže rozhodnutí zůstává transparentní.
 
-Setup on the laptop:  https://ollama.com  ->  ollama pull <model>   (e.g. gemma3:12b, qwen2.5:7b)
-Pick the model with the Czech leaderboard BenCzechMark (huggingface.co/spaces/CZLC/BenCzechMark).
+Instalace na notebooku:  https://ollama.com  ->  ollama pull <model>   (např. gemma3:12b, qwen2.5:7b)
+Model vybírejte podle českého žebříčku BenCzechMark (huggingface.co/spaces/CZLC/BenCzechMark).
 """
 import json, re, os, hashlib, urllib.request
 
@@ -47,7 +47,7 @@ treatment values:
 organs_supported: lungs = mechanical ventilation; kidneys = dialysis or continuous renal replacement; circulation = vasopressors or catecholamines for shock. Empty list if none.
 evidence: copy the exact words from the sentence that name the treatment (empty string for none)."""
 
-# general examples written from the Clavien-Dindo definition (not copied from the evaluation sentences)
+# obecné příklady napsané podle definice Clavien–Dindo (nezkopírované z vyhodnocovacích vět)
 FEW_SHOT = [
     ("ATB profylaxe: cefazolin 2 g i.v. při úvodu.", {"treatment": "routine_planned_care", "organs_supported": [], "evidence": "ATB profylaxe"}),
     ("Po drenáži pod CT kontrolou v LA evakuováno 450 ml hnisu.", {"treatment": "procedure_local_or_sedation", "organs_supported": [], "evidence": "drenáži pod CT kontrolou v LA"}),
@@ -61,11 +61,12 @@ FEW_SHOT = [
 ]
 PROMPT_VERSION = hashlib.sha1((SYSTEM + json.dumps(FEW_SHOT, ensure_ascii=False)).encode()).hexdigest()[:8]
 
+# Klinické pravidlo potvrzené FN Brno: "Podání analgetik samo o sobě není důvodem pro stupeň 1."
 ANALGESIA_ONLY = re.compile(r"analget|analgez|opioid|tlumen\w* bolest|bolest\w* tlumen", re.I)
 GRADE1_OTHER = re.compile(r"antiemet|zvrac|horeč|antipyret|ion|kali|otevř|převaz|rehabil|fyzioter", re.I)
 
 def _canon(t):
-    """lower case, no punctuation, numbers as #, single spaces; returns text and a map to original positions"""
+    """malá písmena, bez interpunkce, čísla jako #, jednoduché mezery; vrací text a mapu na původní pozice"""
     out, pos = [], []
     prev_space = True
     i = 0
@@ -83,7 +84,7 @@ def _canon(t):
     return "".join(out), pos
 
 def locate(quote, sentence, min_cover=0.8):
-    """find the LLM quote in the sentence and return the sentence's own words for it ('' if not found)"""
+    """najde citaci LLM ve větě a vrátí pro ni vlastní slova věty ('' pokud ji nenajde)"""
     quote = quote.strip()
     if not quote: return ""
     if quote in sentence: return quote
@@ -110,7 +111,7 @@ class LLMLayer:
             self.cache = json.load(open(cache_path, encoding="utf-8"))
         except Exception:
             self.cache = {}
-        self.misses = 0   # real LLM calls (cache misses)
+        self.misses = 0   # skutečná volání LLM (věty, které nejsou v cache)
         self.errors = 0
         self.verbose = True
 
@@ -141,26 +142,26 @@ class LLMLayer:
                     print(f"    LLM #{self.misses}: {time.time()-t0:4.1f}s  {self.cache[k].get('treatment'):32s} {sentence[:60]}", flush=True)
             except Exception as e:
                 self.errors += 1
-                print(f"    LLM ERROR after {time.time()-t0:.0f}s: {e}", flush=True)
+                print(f"    CHYBA LLM po {time.time()-t0:.0f}s: {e}", flush=True)
                 if self.errors >= 3:
-                    raise SystemExit("LLM failed 3 times. Is Ollama running and is the model pulled? Stopping.")
+                    raise SystemExit("LLM selhal 3×. Běží Ollama a je model stažený? Končím.")
                 self.cache[k] = {"treatment": "none", "organs_supported": [], "evidence": "", "error": str(e)}
         return self.cache[k]
 
     def steps(self, sentence):
-        """returns (steps, evidence_quote, raw). The quote is always a verbatim span of the sentence:
-        the LLM's quote is located in the sentence (tolerating case, punctuation and numbers that differ
-        between notes); if it cannot be found, the answer is rejected (citation correctness by construction)."""
+        """vrací (kroky, citace_dokladu, surová_odpověď). Citace je vždy doslovný úsek věty:
+        citace LLM se vyhledá ve větě (toleruje velikost písmen, interpunkci a čísla, která se mezi záznamy
+        liší); pokud ji nelze najít, odpověď se zahodí (správnost citací je zaručena konstrukcí)."""
         r = self.classify(sentence)
         st = set(LLM_TO_STEPS.get(r.get("treatment"), set()))
         if r.get("treatment") == "icu_organ_support":
             st |= {ORGANS[o] for o in r.get("organs_supported", []) if o in ORGANS}
         q = locate(r.get("evidence") or "", sentence) if st else ""
         if st and not q:
-            if self.verbose: print(f"    LLM quote not found in the sentence, answer ignored: {r.get('evidence')!r}", flush=True)
+            if self.verbose: print(f"    citace LLM ve větě nenalezena, odpověď ignorována: {r.get('evidence')!r}", flush=True)
             st = set()
         if st == {"I"} and ANALGESIA_ONLY.search(q) and not GRADE1_OTHER.search(q):
-            st, q = set(), ""          # routine pain relief alone is not a complication (FN Brno practice; confirm with doctors)
+            st, q = set(), ""          # běžná léčba bolesti sama o sobě není komplikace (potvrdil klinický tým FN Brno, 28. 11. 2026)
         return st, q, r
 
     def save(self):
@@ -168,7 +169,7 @@ class LLMLayer:
 
 
 if __name__ == "__main__":
-    # quick test:  py llm_layer.py gemma3:4b
+    # rychlý test:  py llm_layer.py gemma3:4b
     import sys, time
     m = LLMLayer(sys.argv[1] if len(sys.argv) > 1 else "gemma3:4b", cache_path="llm_test_cache.json")
     for s in ["Pacient napojen na dýchací přístroj, sedován.",

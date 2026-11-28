@@ -1,14 +1,14 @@
-"""Build an 'unseen style' copy of the dataset.
-Every sentence in which the rules found a treatment is rewritten with a paraphrase that avoids the
-rule keywords (frozen bank below, never added to the rule lexicon). Labels stay the same.
-This simulates another hospital / another doctor's writing style.
+"""Vytvoří kopii datové sady v „neviděném stylu“.
+Každá věta, ve které pravidla našla léčbu, se přepíše parafrází, která se vyhýbá klíčovým slovům
+pravidel (pevná banka níže, nikdy se nepřidává do slovníku pravidel). Štítky zůstávají stejné.
+Simuluje to jinou nemocnici / jiný styl psaní lékaře.
 """
 import sys, os, re, glob, random, shutil
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cdc_engine import parse_case, find_evidence
 
-BANK = {  # step -> paraphrases WITHOUT the rule keywords
+BANK = {  # krok -> parafráze BEZ klíčových slov pravidel
  "V": ["Pacient i přes veškerou snahu o resuscitaci v noci skonal.", "Konstatován zánik životních funkcí, příbuzní vyrozuměni."],
  "IV": ["Pacient přeložen na anesteziologicko-resuscitační oddělení.", "Pro zhoršení stavu převzat intenzivisty na resuscitační lůžko."],
  "IV:plíce": ["Pro hypoxemii nutné zajištění dýchacích cest a mechanická dechová podpora.", "Pacient napojen na dýchací přístroj, sedován."],
@@ -31,11 +31,11 @@ def restyle(src, dst, seed=0):
     by_doc = {}
     for e in ev:
         by_doc.setdefault(e["doc"], {}).setdefault((e["start"], e["end"]), set()).add(e["step"])
-    # map our doc ids (d<i> by position among Document elements) back to XML elements
+    # převést naše id dokumentů (d<i> podle pořadí prvků Document) zpět na prvky XML
     elems = root.find("Operation").findall("Document")
     for did, spans in by_doc.items():
         el = elems[int(did[1:])]; content = el.find("Content"); text = content.text or ""
-        # the engine strips the text; find the offset of the stripped text inside the raw one
+        # jádro text ořízne; najít pozici oříznutého textu uvnitř původního
         shift = len(text) - len(text.lstrip())
         for (s, e), steps in sorted(spans.items(), reverse=True):
             if steps & {"III:LA", "III:CA"}: steps = steps - {"III:?"}
@@ -58,4 +58,4 @@ if __name__ == "__main__":
     shutil.rmtree(dst_dir, ignore_errors=True); os.makedirs(dst_dir)
     for i, f in enumerate(sorted(glob.glob(os.path.join(src_dir, "*.xml")))):
         restyle(f, os.path.join(dst_dir, os.path.basename(f)), seed=i)
-    print("restyled", len(os.listdir(dst_dir)), "cases ->", dst_dir)
+    print("přepsáno", len(os.listdir(dst_dir)), "případů ->", dst_dir)

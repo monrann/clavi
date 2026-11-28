@@ -1,6 +1,6 @@
-"""Write app/data.js for the doctor app.
-  py export.py <xml_dir> <labels.csv> app/data.js            # rules only (fast)
-For rules + semantic + LLM use:  py hybrid.py export ... --out app/data.js
+"""Zapíše app/data.js pro aplikaci lékaře.
+  py export.py <xml_dir> <labels.csv> app/data.js            # jen pravidla (rychlé)
+Pro pravidla + významovou vrstvu + LLM použijte:  py hybrid.py export ... --out app/data.js
 """
 import sys, os, glob, json, csv, warnings
 warnings.filterwarnings("ignore")
@@ -48,7 +48,7 @@ def add_similar(cases):
 CALIB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calib.json")
 
 def load_calib():
-    """parameters for the grade probabilities, learned by calibrate.py (None -> app defaults)"""
+    """parametry pro pravděpodobnosti stupňů naučené pomocí calibrate.py (None -> výchozí hodnoty aplikace)"""
     try: return json.load(open(CALIB_PATH, encoding="utf-8"))
     except Exception: return None
 
@@ -58,8 +58,8 @@ def write(cases, out):
         fh.write("window.CASES = "); json.dump(cases, fh, ensure_ascii=False, separators=(",", ":")); fh.write(";\n")
         cal = load_calib()
         if cal: fh.write("window.CALIB = "); json.dump(cal, fh, ensure_ascii=False); fh.write(";\n")
-    print("probabilities:", "learned parameters from calib.json" if load_calib() else "default parameters (run calibrate.py to learn them)")
-    print(len(cases), "cases ->", out, round(os.path.getsize(out) / 1e6, 1), "MB")
+    print("pravděpodobnosti:", "naučené parametry z calib.json" if load_calib() else "výchozí parametry (naučíte je spuštěním calibrate.py)")
+    print(len(cases), "případů ->", out, round(os.path.getsize(out) / 1e6, 1), "MB")
 
 if __name__ == "__main__":
     xmldir, labels, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -67,10 +67,10 @@ if __name__ == "__main__":
     model = None
     try:
         import joblib
-        from treatment_model import TreatmentModel  # noqa: needed for unpickling
+        from treatment_model import TreatmentModel  # noqa: nutné pro načtení modelu (unpickling)
         model = joblib.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "treatment_model.joblib"))
     except Exception as e:
-        print("second-opinion model not loaded:", e)
+        print("model druhého názoru se nenačetl:", e)
     cases = []
     for f in sorted(glob.glob(os.path.join(xmldir, "*.xml"))):
         a = analyse(f)

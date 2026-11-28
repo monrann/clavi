@@ -1,0 +1,10 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+pyyaml>=6.0
+lightgbm>=4.0          # volitelné – bez něj se použije HistGradientBoosting ze sklearn
+streamlit>=1.50        # dashboard
+# volitelné:
+# sentence-transformers  # kNN s lokálním embedding modelem (např. BAAI/bge-m3) místo TF-IDF
+# (LLM vrstva potřebuje jen běžící Ollama/vLLM, žádný Python balík)
