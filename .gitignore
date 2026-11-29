@@ -20,3 +20,5 @@ clavi/llm_cache_*.json
 clavi/sem_cache_*.npz
 clavi/registry.json
 clavi/registry.csv
+clavi/doctor.json
+clavi/reset.json
