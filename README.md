@@ -94,7 +94,7 @@ Přetrénování přístupu 1: `py src/run_all.py` ve složce `cdc`.
 
 ## Nasazení on-prem ve FN Brno
 
-- server Clavi naslouchá jen na `127.0.0.1`, nahrané soubory drží jen v paměti, nic neodchází mimo počítač;
+- server Clavi naslouchá jen na `127.0.0.1`; nahrané soubory zůstávají jen na tomto počítači (v paměti serveru a ve složce `cdc/data/work/uploads/`), nic neodchází mimo počítač;
 - jazykové modely (e5, Qwen) se stáhnou jednou a dál běží offline na CPU;
 - registr pacientů a opravy lékařů jsou soubory JSON/CSV – v nemocnici je lze nahradit databází (PostgreSQL)
   a přihlašování napojit na nemocniční AD/LDAP;
