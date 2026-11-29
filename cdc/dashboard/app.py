@@ -1,5 +1,5 @@
 """
-Clavi – webová aplikace pro lékaře (pooperační komplikace podle Clavien–Dindo).
+Clavi – webová aplikace pro lékaře, přístup 1 (pravidla + rozhodovací strom + ML modely).
 
     streamlit run dashboard/app.py
 

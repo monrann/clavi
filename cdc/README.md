@@ -13,14 +13,12 @@ jen ho kontrolují a rozhodují, zda má případ vidět lékař.
 ```bash
 pip install -r requirements.txt
 
-# 1) vložit data
-#    data/raw/        XML soubory pacientů
-#    data/labels.csv  expertní štítky (oddělovač ;)
+# 1) data jsou už v repozitáři: data/raw/ (500 XML), data/labels.csv
 
-# 2) spustit celou pipeline (natrénuje modely, spočítá výsledky a metriky)
+# 2) (nepovinné) znovu celou pipeline (natrénuje modely, spočítá výsledky a metriky)
 python src/run_all.py
 
-# 3) otevřít aplikaci
+# 3) otevřít aplikaci (modely v models/ jsou už natrénované, krok 2 lze přeskočit)
 python -m streamlit run dashboard/combined.py   # oba přístupy (potřebuje běžící server Clavi)
 python -m streamlit run dashboard/app.py        # jen přístup 1
 ```
@@ -160,5 +158,5 @@ dashboard/
   app.py               aplikace přístupu 1
   app_classic.py       starší přehled všech případů
 models/                natrénované modely
-data/                  data (nejsou v repozitáři, viz data/README.md)
+data/                  raw/ (500 XML), labels.csv; ostatní složky vytvoří aplikace
 ```

@@ -1,16 +1,18 @@
-# Clavi – transparentní klasifikace pooperačních komplikací podle Clavien–Dindo
+# Clavi – dva různé modely pro pooperační komplikace
 
 Hack jak Brno 2026, výzva č. 4 „Komplikace mezi řádky“ (Fakultní nemocnice Brno, pankreatická chirurgie).
 
-Clavi přečte dokumentaci hospitalizace (XML export z nemocničního informačního systému), najde léčbu,
-která definuje pooperační komplikaci, a určí stupeň na škále Clavien–Dindo (0, I, II, IIIa, IIIb, IVa, IVb, V).
+Clavi obsahuje **dva nezávislé modely s úplně odlišným přístupem**, které čtou stejnou dokumentaci hospitalizace
+(XML export z nemocničního informačního systému) a navrhují stupeň komplikace (0, I, II, IIIa, IIIb, IVa, IVb, V).
+Lékař vidí výsledky obou modelů vedle sebe a rozhoduje.
 Každé rozhodnutí je podložené **doslovnou citací** z dokumentace. Lékař opravuje **fakta**, ne konečný stupeň –
 stupeň se přepočítá sám a vše se zapíše do audit logu (princip *human in the loop*).
 Vše běží **lokálně** v nemocnici: bez cloudu, bez GPU, s lokálním jazykovým modelem.
 
-## Jedna aplikace, dva přístupy
+## Dva modely, jedna aplikace
 
-Nahoře v aplikaci se přepíná mezi dvěma nezávislými přístupy. Oba čtou stejné XML a sdílejí **jeden registr pacientů**,
+Nahoře v aplikaci se přepíná mezi dvěma modely. Každý pracuje jinak – jinými metodami hledá v textu léčbu
+i jinak počítá jistotu –, takže se navzájem kontrolují. Oba čtou stejné XML a sdílejí **jeden registr pacientů**,
 takže každý pacient má jedno rozhodnutí lékaře a obě aplikace ukazují názor té druhé.
 
 | | **1 · Pravidla + strom Clavien–Dindo + ML modely** (`cdc/`) | **2 · Slovník + české embeddingy + lokální LLM** (`clavi/`) |
@@ -45,12 +47,15 @@ clavi/                      přístup 2
 
 ## Data
 
-Data pacientů **nejsou součástí repozitáře** (syntetická data z Hack jak Brno, FN Brno). Před spuštěním je vložte:
+Repozitář obsahuje všechna data potřebná ke spuštění (syntetická data z Hack jak Brno 2026, FN Brno):
 
-- `cdc/data/raw/` – XML soubory hospitalizací (`SYN-xxxx_documents_content.xml`)
+- `cdc/data/raw/` – 500 XML souborů hospitalizací (`SYN-xxxx_documents_content.xml`)
 - `cdc/data/labels.csv` – expertní stupně (oddělovač `;`)
-- volitelně `clavi/data/synthetic/` (stejná XML) a `clavi/data/restyled/` (XML v jiném stylu psaní, viz `clavi/README.md`);
-  pokud chybí, `spustit.bat` použije `cdc/data/raw`.
+- `clavi/data/restyled/` – stejných 500 případů přepsaných jiným stylem psaní (ukázkové případy a test odolnosti)
+- `clavi/app/data.js` – předpočítané případy pro aplikaci Clavi bez serveru
+- `cdc/models/`, `clavi/treatment_model.joblib`, `clavi/calib.json` – natrénované modely
+
+Po stažení stačí nainstalovat knihovny a spustit, nic dalšího se doplňovat nemusí.
 
 ## Instalace (Windows)
 
@@ -98,5 +103,5 @@ Přetrénování přístupu 1: `py src/run_all.py` ve složce `cdc`.
 
 ## Upozornění
 
-Systém byl vyvíjen na syntetických datech. Na nových datech a jiném stylu zápisu může být shoda nižší,
+Oba modely byly vyvíjeny na syntetických datech. Na nových datech a jiném stylu zápisu může být shoda nižší,
 proto o stupni vždy rozhoduje lékař.

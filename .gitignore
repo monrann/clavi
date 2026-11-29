@@ -8,21 +8,15 @@ venv/
 .idea/
 .vscode/
 
-# Data pacientů (syntetická data z Hack jak Brno / FN Brno) – nejsou veřejná
-cdc/data/*
-!cdc/data/README.md
-clavi/data/*
-!clavi/data/README.md
+# Soubory, které vznikají za běhu aplikace (každý počítač má vlastní)
+cdc/data/work/
+cdc/data/results/
+cdc/data/registry/
+cdc/data/corrections*.jsonl
 archiv/
 cdc/archiv/
 clavi/archiv/
-
-# Soubory vytvořené z dat (obsahují citace z dokumentace nebo stupně pacientů)
-clavi/app/data.js
 clavi/llm_cache_*.json
 clavi/sem_cache_*.npz
 clavi/registry.json
 clavi/registry.csv
-clavi/labels.csv
-clavi/errors.csv
-clavi/hybrid_eval_*.csv

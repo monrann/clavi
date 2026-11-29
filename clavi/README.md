@@ -14,8 +14,8 @@ py serve.py --train ..\cdc\data\raw --sem intfloat/multilingual-e5-large --sem-t
 
 pak otevřete http://localhost:8765 (nebo společnou aplikaci, viz hlavní README). Vše najednou: `spustit.bat`.
 
-Bez serveru: otevřete `app/index.html` v prohlížeči (Chrome nebo Edge); případy načte z `app/data.js`,
-který vytvoříte příkazem `export.py` (viz níže).
+Bez serveru: otevřete `app/index.html` v prohlížeči (Chrome nebo Edge); případy načte z přiloženého `app/data.js`
+(znovu ho vytvoří `export.py`, viz níže).
 
 ## Nová data a modely
 
@@ -29,7 +29,7 @@ python stress_test.py                                         # věty v přepsan
 python train_models.py <xml_dir> <labels.csv>                 # vyhodnocení naučených modelů (asi 3 min)
 ```
 
-Štítky jsou v `..\cdc\data\labels.csv`, XML v `..\cdc\data\raw`.
+Štítky jsou v `..\cdc\data\labels.csv`, XML v `..\cdc\data\raw`, přepsané případy v `data\restyled`.
 
 ## Soubory
 
